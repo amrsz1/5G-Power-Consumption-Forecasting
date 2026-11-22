@@ -15,3 +15,36 @@ AI-driven power consumption forecasting framework for 5G base stations and netwo
    ```bash
    git clone [https://github.com/amrsz1/5g-Power-consumption-Forecasting.git](https://github.com/amrsz1/5g-Power-consumption-Forecasting.git)
    cd 5g-Power-consumption-Forecasting
+
+
+
+
+## Git Workflow & Branching Rules
+
+To maintain code stability and prevent merge conflicts, all team members must adhere to the following branching strategy:
+
+1. **Protected `main` Branch:**
+   - The `main` branch holds only tested, stable, and production-ready code.
+   - **Direct `push` to `main` is strictly prohibited.**
+
+2. **Personal Member Branches:**
+   - Every team member must work exclusively on a dedicated branch named after them (e.g., `ziad`, `mina`, `amr`) or prefixed with their name (e.g., `ziad/lstm-model`).
+   - Always create your branch from the latest version of `main`.
+
+3. **Pull Requests & Code Review:**
+   - Once a feature or task is tested on your personal branch, push it to GitHub and open a **Pull Request (PR)** targeting `main`.
+   - At least one other team member (or the team lead) must review and approve the PR before merging into `main`.
+
+### Quick Command Reference for Team Members
+```bash
+# 1. Switch to main and pull latest updates
+git checkout main
+git pull origin main
+
+# 2. Create and switch to your personal branch (first time)
+git checkout -b <your-name>
+
+# 3. Stage, commit, and push changes to your branch
+git add .
+git commit -m "Clear description of changes"
+git push -u origin <your-name>
