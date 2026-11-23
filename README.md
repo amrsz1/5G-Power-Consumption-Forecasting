@@ -48,3 +48,31 @@ git checkout -b <your-name>
 git add .
 git commit -m "Clear description of changes"
 git push -u origin <your-name>
+
+
+
+
+
+
+
+
+
+
+## Forecast Task Specification (Problem Formulation)
+
+To ensure full alignment across data preprocessing, model architectures, and evaluation pipelines, the team has agreed on the following time-series forecasting formulation:
+
+| Parameter | Agreed Value | Engineering & Modeling Justification |
+| :--- | :--- | :--- |
+| **Target Variable ($y$)** | `Energy` (Base Station level) | Total electrical energy consumption per Base Station (`BS`). |
+| **Sampling Frequency ($\Delta t$)** | **1 Hour (`1H`)** | Matches the native granularity of `ECdata` and `CLdata` telemetry logs. |
+| **Input Window / Lookback ($L$)** | **48 Hours (`48` steps)** | Captures two full diurnal (day/night) traffic cycles and weekday-to-weekend transitions. |
+| **Forecast Horizon ($H$)** | **24 Hours (`24` steps)** | Enables day-ahead energy planning and proactive Energy Saving (ES) mode scheduling. |
+| **Forecasting Strategy** | **Multi-Step Direct / Seq2Seq** | Given historical observations $X_{t-47:t}$, predict the next 24-hour trajectory $\hat{y}_{t+1:t+24}$ per Base Station. |
+| **Train / Val / Test Split** | **Chronological Split (No Shuffling)** | Prevents data leakage; future windows are strictly evaluated out-of-time. |
+| **Primary Evaluation Metrics** | **RMSE, MAE, and MAPE / sMAPE** | Evaluates both absolute energy error (kWh) and percentage accuracy across stations of varying capacity. |
+
+### Tensor Shape Standard for Modeling
+All preprocessing pipelines in `src/` must output sliding-window tensors adhering to:
+* **Input Tensor ($X$):** `(Batch_Size, 48, Num_Features)`
+* **Target Tensor ($Y$):** `(Batch_Size, 24)`
