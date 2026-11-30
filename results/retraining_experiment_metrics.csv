@@ -1,0 +1,4 @@
+stage,eval_period,model_state,num_windows,mae_kwh,rmse_kwh,smape_pct
+1. Eval Week 5 (Trained on Weeks 1-4),Week 5,Static (Weeks 1-4),8896,0.4899,0.6924,7.51
+2. Eval Week 6 BEFORE Update (Drift),Week 6,Before Fine-Tuning,8976,0.5098,0.7161,7.85
+3. Eval Week 6 AFTER Fine-Tuning (W5),Week 6,After Fine-Tuning,8976,0.4197,0.637,6.2

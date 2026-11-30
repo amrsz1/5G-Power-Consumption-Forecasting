@@ -1,0 +1,8 @@
+csv_file,rows,columns,column_names
+error_analysis_summary.csv,32,5,"dimension, category, mae_kwh, rmse_kwh, mean_bias_kwh"
+final_test_benchmark_all_models.csv,12,11,"split, model, num_stations, num_windows, period_start, period_end, mae, rmse, smape, r2, latency_ms_per_win"
+generalization_seen_vs_unseen_summary.csv,8,7,"split, ru_type, num_stations, num_windows, mae_kwh, rmse_kwh, smape_pct"
+model_selection_matrix.csv,6,11,"model, status, unseen_mae_kwh, unseen_rmse_kwh, unseen_smape_pct, unseen_r2, seen_rmse_kwh, generalization_delta_rmse, approx_params, disk_size_mb, cpu_latency_ms"
+retraining_experiment_metrics.csv,3,7,"stage, eval_period, model_state, num_windows, mae_kwh, rmse_kwh, smape_pct"
+stability_3seeds_runs.csv,6,6,"seed, split, mae_kwh, rmse_kwh, smape_pct, r2"
+stability_3seeds_summary.csv,2,7,"split, num_seeds, MAE (Mean +- Std), RMSE (Mean +- Std), sMAPE % (Mean +- Std), R2 (Mean +- Std), RMSE_CV_pct"

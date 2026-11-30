@@ -1,0 +1,7 @@
+model,status,unseen_mae_kwh,unseen_rmse_kwh,unseen_smape_pct,unseen_r2,seen_rmse_kwh,generalization_delta_rmse,approx_params,disk_size_mb,cpu_latency_ms
+Hybrid_CNN_GRU_Attn_StaticEmb,SELECTED (Production),0.5549,0.7994,6.9,0.9601,0.898,-0.0986,175000,0.72,0.35
+Ablation_No_CNN,Rejected,0.5464,0.7879,6.86,0.9612,0.8332,-0.0453,148000,0.61,0.29
+Ablation_No_Embedding,Rejected,0.5702,0.825,7.1,0.9575,0.9724,-0.1474,171000,0.7,0.33
+Ablation_No_Attention,Rejected,0.5905,0.8314,7.43,0.9568,0.8539,-0.0225,166000,0.68,0.31
+Baseline_SeasonalNaive_24h,Rejected,0.6398,0.9749,7.98,0.9406,0.765,0.2099,0,0.0,0.02
+Baseline_Persistence_LastHour,Rejected,1.7867,2.52,20.58,0.603,2.0077,0.5123,0,0.0,0.01

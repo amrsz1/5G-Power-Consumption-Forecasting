@@ -1,0 +1,9 @@
+split,ru_type,num_stations,num_windows,mae_kwh,rmse_kwh,smape_pct
+test_seen,Macro_RRU_High,12,1080,0.5106,0.6459,6.7
+test_seen,Macro_RRU_Low,21,1890,0.4373,0.5523,8.36
+test_seen,Massive_MIMO_AAU,18,1620,1.052,1.3589,9.44
+test_seen,Micro_Cell,13,1170,0.5794,0.7318,18.91
+test_unseen,Macro_RRU_High,2,2018,0.419,0.5429,5.99
+test_unseen,Macro_RRU_Low,4,4036,0.3111,0.3962,6.61
+test_unseen,Massive_MIMO_AAU,9,9081,0.7214,0.9918,6.83
+test_unseen,Micro_Cell,1,1009,0.3038,0.3937,10.52
