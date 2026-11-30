@@ -1,0 +1,4 @@
+split,total_window_steps,flagged_window_steps,unique_station_hour_alerts,power_spikes,power_drops,critical_alerts,flag_rate_pct
+val,139776,1044,358,79,279,9,0.75
+test_seen,138240,1396,364,75,289,28,1.01
+test_unseen,387456,2651,387,76,311,16,0.68
