@@ -1,0 +1,4 @@
+split,total_points,fpr_3sigma_pct,fpr_p01_p99_pct,fpr_robust_mad_pct
+val,139776,0.75,2.0,0.6
+test_seen,138240,1.01,2.47,0.92
+test_unseen,387456,0.68,1.25,0.83
