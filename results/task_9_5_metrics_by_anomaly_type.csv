@@ -1,0 +1,4 @@
+anomaly_type,injected_count,injected_pct,residual_recall_pct,residual_f1,iforest_recall_pct,iforest_f1
+POINT,3875,1.0,97.94,0.7461,61.08,0.2082
+CONTEXTUAL,3875,1.0,66.97,0.5784,21.39,0.0782
+COLLECTIVE,3870,1.0,82.33,0.6666,13.33,0.0494
