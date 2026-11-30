@@ -1,0 +1,30 @@
+{
+  "scaled_feature_columns": [
+    "carrier_freq_mhz",
+    "bandwidth_mhz_sum",
+    "antennas_count_sum",
+    "tx_power_mean",
+    "active_cells_count",
+    "load_mean",
+    "esmode1",
+    "esmode2",
+    "esmode3",
+    "energy_kwh_lag_1h",
+    "energy_kwh_lag_2h",
+    "energy_kwh_lag_3h",
+    "energy_kwh_lag_24h",
+    "energy_kwh_lag_48h",
+    "energy_kwh_lag_168h",
+    "load_mean_lag_1h",
+    "load_mean_lag_24h",
+    "energy_kwh_roll_mean_6h",
+    "energy_kwh_roll_std_6h",
+    "energy_kwh_roll_max_6h",
+    "energy_kwh_roll_mean_24h",
+    "energy_kwh_roll_std_24h",
+    "energy_kwh_roll_max_24h",
+    "tx_power_x_antennas",
+    "total_mimo_mhz_capacity"
+  ],
+  "target_column": "energy_kwh"
+}
