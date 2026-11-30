@@ -1,0 +1,7 @@
+Anomaly_Type,Method,Precision,Recall,F1_Score,PR_AUC
+POINT,Hybrid_Residual_Detector,0.6026,0.9794,0.7461,0.9587
+POINT,Isolation_Forest,0.1255,0.6108,0.2082,0.1632
+CONTEXTUAL,Hybrid_Residual_Detector,0.509,0.6697,0.5784,0.6289
+CONTEXTUAL,Isolation_Forest,0.0479,0.2139,0.0782,0.0294
+COLLECTIVE,Hybrid_Residual_Detector,0.56,0.8233,0.6666,0.7557
+COLLECTIVE,Isolation_Forest,0.0303,0.1333,0.0494,0.0257

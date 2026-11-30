@@ -1,0 +1,9 @@
+RU_Type,Method,Precision,Recall,F1_Score
+Macro_RRU_High,Hybrid_Residual_Detector,0.9321,0.8181,0.8714
+Macro_RRU_High,Isolation_Forest,0.7272,0.4234,0.5352
+Macro_RRU_Low,Hybrid_Residual_Detector,0.9793,0.8475,0.9086
+Macro_RRU_Low,Isolation_Forest,0.0,0.0,0.0
+Massive_MIMO_AAU,Hybrid_Residual_Detector,0.6934,0.8204,0.7515
+Massive_MIMO_AAU,Isolation_Forest,0.148,0.415,0.2182
+Micro_Cell,Hybrid_Residual_Detector,0.9439,0.7831,0.856
+Micro_Cell,Isolation_Forest,0.292,0.4853,0.3646
