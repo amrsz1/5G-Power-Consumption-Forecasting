@@ -1,0 +1,4 @@
+split,total_station_hours,iforest_alerts,iforest_rate_pct,residual_alerts,residual_rate_pct,shared_alerts_overlap,jaccard_agreement_pct,iforest_night_alerts_pct,residual_night_alerts_pct
+val,10368,171,1.65,358,3.45,52,10.9,77.78,54.75
+test_seen,6912,113,1.63,364,5.27,51,11.97,67.26,56.32
+test_unseen,17280,517,2.99,387,2.24,100,12.44,39.65,90.7
