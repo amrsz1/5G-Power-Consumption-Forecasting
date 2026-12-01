@@ -5,11 +5,10 @@ import pandas as pd
 import streamlit as st
 
 from src.dashboard_resources import (
-    load_forecasting_bundle,
     load_anomaly_resources,
     load_split_windows_cached,
-    predict_single_window,
 )
+from src.unified_predictor import load_unified_model_registry, predict
 
 st.set_page_config(page_title="Forecasting & Benchmark", page_icon="📈", layout="wide")
 
@@ -17,14 +16,15 @@ RESULTS_DIR = "results"
 BENCHMARK_DIR = os.path.join("reports", "final_benchmark")
 
 st.title("📈 24-Hour Power Forecasting & Model Benchmark")
-st.markdown("Live PyTorch inference (`@st.cache_resource`) and full benchmark evaluation.")
+st.markdown("Unified `predict(model_name, X, station_id)` interface across Deep Learning, LightGBM, and Baselines.")
 
-bundle = load_forecasting_bundle()
+registry = load_unified_model_registry()
 anom_res = load_anomaly_resources()
+registered_names = list(registry.keys())
 
 tab_live, tab1, tab2, tab3, tab4 = st.tabs(
     [
-        "⚡ Live 24h Model Inference",
+        "⚡ Unified Live Inference",
         "Model Selection & Benchmark",
         "Seen vs. Unseen Generalization",
         "Temporal Retraining (W1-W6)",
@@ -33,7 +33,7 @@ tab_live, tab1, tab2, tab3, tab4 = st.tabs(
 )
 
 with tab_live:
-    col_ctrl1, col_ctrl2, col_ctrl3 = st.columns(3)
+    col_ctrl1, col_ctrl2, col_ctrl3, col_ctrl4 = st.columns(4)
     with col_ctrl1:
         split_choice = st.selectbox("Dataset Split", ["test_unseen", "test_seen", "val"], index=0)
     win_data = load_split_windows_cached(split_choice)
@@ -44,30 +44,42 @@ with tab_live:
     bs_indices = np.where(win_data["bs_ids"] == bs_choice)[0]
 
     with col_ctrl3:
-        win_offset = st.slider("Forecast Window Index", 0, max(0, len(bs_indices) - 1), 0)
+        primary_model = st.selectbox("Primary Model", registered_names, index=0)
 
+    with col_ctrl4:
+        compare_model = st.selectbox(
+            "Comparison Model",
+            registered_names,
+            index=min(1, len(registered_names) - 1),
+        )
+
+    win_offset = st.slider("Forecast Window Index", 0, max(0, len(bs_indices) - 1), 0)
     sel_idx = int(bs_indices[win_offset])
-    t_start = time.perf_counter()
-    y_pred_kwh = predict_single_window(bundle, win_data["X"][sel_idx], bs_choice)
-    infer_ms = (time.perf_counter() - t_start) * 1000.0
 
+    t0 = time.perf_counter()
+    y_pred_primary = predict(primary_model, win_data["X"][sel_idx], station_ids=bs_choice, registry=registry)
+    lat_primary = (time.perf_counter() - t0) * 1000.0
+
+    y_pred_compare = predict(compare_model, win_data["X"][sel_idx], station_ids=bs_choice, registry=registry)
     y_true_kwh = win_data["y_raw"][sel_idx]
-    mae_w = float(np.mean(np.abs(y_true_kwh - y_pred_kwh)))
-    rmse_w = float(np.sqrt(np.mean((y_true_kwh - y_pred_kwh) ** 2)))
+
+    rmse_p = float(np.sqrt(np.mean((y_true_kwh - y_pred_primary) ** 2)))
+    rmse_c = float(np.sqrt(np.mean((y_true_kwh - y_pred_compare) ** 2)))
     ru_label = anom_res["station_ru_map"].get(bs_choice, "Unknown")
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Hardware RU Type", ru_label)
-    m2.metric("Window MAE", f"{mae_w:.4f} kWh")
-    m3.metric("Window RMSE", f"{rmse_w:.4f} kWh")
-    m4.metric("Live Inference Latency", f"{infer_ms:.2f} ms")
+    m2.metric(f"{primary_model[:18]} RMSE", f"{rmse_p:.4f} kWh")
+    m3.metric(f"{compare_model[:18]} RMSE", f"{rmse_c:.4f} kWh")
+    m4.metric("Unified predict() Latency", f"{lat_primary:.2f} ms")
 
-    ts_seq = pd.date_range(pd.to_datetime(win_data["start_times"][sel_idx]), periods=len(y_pred_kwh), freq="h")
+    ts_seq = pd.date_range(pd.to_datetime(win_data["start_times"][sel_idx]), periods=len(y_pred_primary), freq="h")
     plot_df = pd.DataFrame(
         {
             "Timestamp": ts_seq.strftime("%Y-%m-%d %H:%M"),
             "Actual Energy (kWh)": np.round(y_true_kwh, 4),
-            "Predicted Energy (kWh)": np.round(y_pred_kwh, 4),
+            f"{primary_model} (kWh)": np.round(y_pred_primary, 4),
+            f"{compare_model} (kWh)": np.round(y_pred_compare, 4),
         }
     ).set_index("Timestamp")
     st.line_chart(plot_df, use_container_width=True)
