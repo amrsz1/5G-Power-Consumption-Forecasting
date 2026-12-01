@@ -2,6 +2,8 @@ import os
 import pandas as pd
 import streamlit as st
 
+from src.dashboard_resources import load_forecasting_bundle, load_anomaly_resources
+
 st.set_page_config(
     page_title="5G Power Forecasting & O-RAN Energy Optimization",
     page_icon="⚡",
@@ -10,9 +12,6 @@ st.set_page_config(
 )
 
 RESULTS_DIR = "results"
-BENCHMARK_DIR = os.path.join("reports", "final_benchmark")
-ANOMALY_DIR = os.path.join("reports", "anomaly_detection")
-SIM_DIR = os.path.join("reports", "energy_simulator")
 
 
 @st.cache_data
@@ -23,19 +22,24 @@ def load_csv_safe(path: str) -> pd.DataFrame:
 
 
 def main():
+    # Warm up cached model & anomaly resources once via @st.cache_resource
+    model_bundle = load_forecasting_bundle()
+    anom_bundle = load_anomaly_resources()
+
     st.title("⚡ 5G Base Station Power Forecasting, Anomaly Detection & Energy Saving Platform")
     st.markdown(
-        "**Architecture:** `Hybrid_CNN_GRU_Attn_StaticEmb` | **Scope:** 80 Base Stations (64 Seen + 16 Unseen) | **Horizon:** 24 Hours (`t+1` to `t+24`)"
+        f"**Active Model:** `Hybrid_CNN_GRU_Attn_StaticEmb` | "
+        f"**Device:** `{str(model_bundle['device']).upper()}` | "
+        f"**Parameters:** `{model_bundle['total_params']:,}` (`{model_bundle['disk_size_mb']} MB`)"
     )
     st.divider()
 
-    # Top-Level Executive KPI Cards
+    # Executive KPI Cards
     c1, c2, c3, c4 = st.columns(4)
     c1.metric(
         label="Best Model RMSE (Unseen BS)",
         value="0.7994 kWh",
         delta="-18.0% vs Seasonal Naive",
-        delta_color="normal",
     )
     c2.metric(
         label="Unseen Generalization (R²)",
@@ -43,30 +47,29 @@ def main():
         delta="sMAPE: 6.90%",
     )
     c3.metric(
-        label="Inference Latency (CPU)",
-        value="0.35 ms / window",
-        delta="~175K Params (0.72 MB)",
+        label="Cached Checkpoint Footprint",
+        value=f"{model_bundle['disk_size_mb']} MB",
+        delta=f"Loaded in {model_bundle['load_time_ms']} ms",
     )
     c4.metric(
-        label="QoS-Safe Sleep Policy",
-        value="3GPP Modes 0–3",
-        delta="Hardware-Adaptive Guardrails",
+        label="Monitored 5G Stations",
+        value=f"{len(anom_bundle['station_ru_map'])} Stations",
+        delta="64 Seen + 16 Unseen",
     )
 
     st.divider()
 
-    # System Pipeline Overview
-    st.subheader("End-to-End Engineering Pipeline Modules")
     col_left, col_right = st.columns([1.3, 1.0])
 
     with col_left:
+        st.subheader("End-to-End Engineering Pipeline Modules")
         st.markdown(
             """
             Use the **Sidebar Navigation** to explore each interactive subsystem:
 
             1. **📈 Forecasting & Benchmark (`pages/1_Forecasting_and_Benchmark.py`):**
-               - Compare `Hybrid_CNN_GRU_Attn_StaticEmb` against Ablation variants and Statistical Baselines.
-               - Inspect Zero-Shot Generalization (`test_seen` vs. `test_unseen`), Temporal Retraining, and 3-Seed Stability (`Mean ± Std`).
+               - Run **Live 24-Hour Inference** on any seen or unseen base station using the `@st.cache_resource` PyTorch model.
+               - Inspect Model Selection, Seen vs. Unseen Generalization, Temporal Retraining, and 3-Seed Stability.
             2. **🚨 Anomaly Detection (`pages/2_Anomaly_Detection.py`):**
                - Inspect hardware-adaptive residual thresholds (`±3σ` and `P01/P99`) calibrated on validation data.
                - Benchmark our Residual Detector against `Isolation Forest` across **Point**, **Contextual**, and **Collective** anomalies.
@@ -80,15 +83,14 @@ def main():
 
     with col_right:
         manifest_df = load_csv_safe(os.path.join(RESULTS_DIR, "results_manifest.csv"))
-        st.markdown("**Generated Artifact & Results Registry (`results/*.csv`)**")
+        st.subheader("Generated Results Registry (`results/*.csv`)")
         if not manifest_df.empty:
             st.dataframe(manifest_df[["csv_file", "rows", "columns"]], use_container_width=True, height=290)
         else:
             st.info("Run `python -m src.export_all_results` to populate `results/results_manifest.csv`.")
 
-    st.sidebar.success("Select a module above to navigate.")
-    st.sidebar.markdown("---")
-    st.sidebar.caption("5G O-RAN Energy Intelligence Suite • Built with PyTorch & Streamlit")
+    st.sidebar.success("Model & Thresholds Cached (@st.cache_resource)")
+    st.sidebar.caption(f"Checkpoint: `{os.path.basename(model_bundle['checkpoint_path'])}`")
 
 
 if __name__ == "__main__":
