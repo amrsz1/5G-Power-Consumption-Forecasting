@@ -1,0 +1,5 @@
+ru_type,eda_mean_kwh,simulator_baseline_mean_kwh,relative_deviation_pct,max_mode3_reduction_pct
+Massive_MIMO_AAU,12.0197,11.9932,0.22,68.0
+Macro_RRU_High,7.8803,7.6895,2.42,62.0
+Macro_RRU_Low,5.3049,5.2225,1.55,58.0
+Micro_Cell,2.7867,3.143,12.78,52.0

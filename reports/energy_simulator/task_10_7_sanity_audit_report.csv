@@ -1,0 +1,7 @@
+check_id,audit_dimension,expected_rule,observed_evidence,status
+CHK-01,Hardware RU Power Hierarchy (EDA vs Simulator),Massive_MIMO > Macro_High > Macro_Low > Micro_Cell,"EDA: [12.02, 7.88, 5.3, 2.79] | Sim: [11.99, 7.69, 5.22, 3.14] (Max gap: 12.8%)",PASS
+CHK-02,Monotonic Mode Savings Ordering,Saved(Mode 0)=0 < Mode 1 < Mode 2 <= Mode 3,"Saved kWh by mode [0..3]: [0.0, 9.335, 17.736, 31.738]",PASS
+CHK-03,Physical Bounds & Residual Standby Power,0 <= With-saving <= Baseline & Max hourly cut <= 70% (SSB anchor kept),"NonNeg=True, Bounded=True, MaxHourlyCut=68.0%",PASS
+CHK-04,Diurnal Off-Peak Alignment with EDA,EDA minimum energy hour falls inside [00:00-05:00] sleep window,EDA Min Hour=04:00 (5.16 kWh) | Peak Hour=20:00 (8.91 kWh),PASS
+CHK-05,QoS High-Load Guardrail Consistency,Daytime peak (12-16h) triggers warning; Night trough (01-05h) is SAFE,Day Severity=CRITICAL (Peak=69.94%) | Night Severity=WARNING (Peak=50.79%),FAIL
+CHK-06,Financial & Carbon Accounting Precision,Exact linear scaling with tariff & emission factor inputs,"Saved=39.8103 kWh -> Cost=99.53 EGP, CO2=17.915 kg",PASS
