@@ -1,0 +1,6 @@
+station,ru_type,selected_window,requested_mode,severity,warning_triggered,window_mean_load_pct,window_peak_load_pct,recommended_mode,recommended_safe_window
+BS_001,Massive_MIMO_AAU,12:00 - 16:00,Mode 3: Deep Carrier/Cell Sleep,CRITICAL,True,64.66,69.94,Mode 0: Active (Normal),03:00 - 07:00 (Avg Load: 22.2%)
+BS_001,Massive_MIMO_AAU,01:00 - 05:00,Mode 3: Deep Carrier/Cell Sleep,WARNING,True,32.31,50.79,Mode 1: Symbol Micro-Sleep,03:00 - 07:00 (Avg Load: 22.2%)
+BS_002,Macro_RRU_High,18:00 - 22:00,Mode 2: Antenna/Channel Muting,CRITICAL,True,72.78,80.32,Mode 0: Active (Normal),02:00 - 06:00 (Avg Load: 22.3%)
+BS_003,Micro_Cell,13:00 - 17:00,Mode 3: Deep Carrier/Cell Sleep,CRITICAL,True,100.0,100.0,Mode 0: Active (Normal),00:00 - 04:00 (Avg Load: 37.3%)
+BS_004,Micro_Cell,00:00 - 05:00,Mode 2: Antenna/Channel Muting,CRITICAL,True,69.38,100.0,Mode 0: Active (Normal),02:00 - 07:00 (Avg Load: 68.3%)
