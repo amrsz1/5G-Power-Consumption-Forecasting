@@ -1,0 +1,5 @@
+ru_type,stations,most_common_window,avg_window_load_pct,deep_sleep_stations,antenna_muting_stations,total_daily_saved_kwh,avg_saving_pct,total_daily_saved_cost_egp,total_daily_saved_co2_kg
+Macro_RRU_High,14,02:00 - 06:00,27.21,1,5,107.23,4.14,251.98,48.25
+Macro_RRU_Low,25,01:00 - 05:00,41.05,0,0,92.85,2.64,218.17,41.78
+Massive_MIMO_AAU,27,02:00 - 06:00,27.99,2,12,366.09,5.19,860.31,164.74
+Micro_Cell,14,00:00 - 04:00,56.35,0,0,27.79,2.02,65.31,12.5
