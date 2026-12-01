@@ -1,0 +1,6 @@
+station,ru_type,requested_mode,active_window,total_baseline_kwh,total_with_saving_kwh,saved_kwh,saving_pct,qos_throttled_hours
+BS_001,Massive_MIMO_AAU,Mode 3: Deep Carrier/Cell Sleep,00:00 - 05:00,269.0067,229.1963,39.8103,14.8,0
+BS_001,Massive_MIMO_AAU,Mode 2: Antenna/Channel Muting,22:00 - 06:00,269.0067,234.1274,34.8792,12.97,0
+BS_002,Macro_RRU_High,Mode 3: Deep Carrier/Cell Sleep,01:00 - 05:00,202.629,180.6549,21.9741,10.84,0
+BS_008,Macro_RRU_Low,Mode 2: Antenna/Channel Muting,00:00 - 06:00,132.8146,125.2159,7.5987,5.72,1
+BS_003,Micro_Cell,Mode 1: Symbol Micro-Sleep,00:00 - 23:00,104.9161,90.2279,14.6882,14.0,0
