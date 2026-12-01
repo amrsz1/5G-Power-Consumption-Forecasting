@@ -1,0 +1,5 @@
+model_family,feature_setting,mae_kwh,rmse_kwh,smape_pct
+LightGBM,Without PS Mode,0.6189,0.9315,7.39
+LightGBM,With PS Mode (+5 ch),0.622,0.9232,7.51
+Hybrid_CNN_GRU_Attn,Without PS Mode,0.5737,0.8263,7.06
+Hybrid_CNN_GRU_Attn,With PS Mode (+5 ch),0.5884,0.845,7.35
