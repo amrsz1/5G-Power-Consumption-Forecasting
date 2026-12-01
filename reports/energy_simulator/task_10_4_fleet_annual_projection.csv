@@ -1,0 +1,6 @@
+ru_type,stations,daily_baseline_kwh,daily_saved_kwh,avg_saving_pct,daily_saved_cost,daily_saved_co2_kg,annual_saved_mwh,annual_saved_cost,annual_saved_co2_tons
+Macro_RRU_High,14,2577.22,345.25,13.4,811.35,155.36,126.02,296141.79,56.71
+Macro_RRU_Low,25,3520.71,404.96,11.46,951.65,182.23,147.81,347353.75,66.51
+Massive_MIMO_AAU,27,7026.68,1036.07,14.73,2434.75,466.23,378.16,888685.29,170.18
+Micro_Cell,14,1372.62,76.13,5.53,178.9,34.26,27.79,65301.45,12.5
+TOTAL_FLEET (80 BS),80,14497.23,1862.41,11.86,4376.65,838.08,679.78,1597482.28,305.9
