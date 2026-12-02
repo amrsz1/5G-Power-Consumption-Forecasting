@@ -10,8 +10,13 @@ from src.csv_validator import (
     generate_sample_csv_template,
 )
 from src.dashboard_resources import load_forecasting_bundle, load_anomaly_resources
+from src.ui_theme import apply_brand_theme
 
 st.set_page_config(page_title="Upload & Validate CSV", page_icon="📤", layout="wide")
+apply_brand_theme("**CSV Validation Guide:**
+- Upload any `.csv` file with `bs_id`, `timestamp`, `energy_kwh`, and `ru_type`.
+- Download the **72h Sample CSV** template to test schema validation and instant forecasting.")
+
 
 st.title("📤 Upload Custom 5G Station CSV & Schema Validation")
 st.markdown(

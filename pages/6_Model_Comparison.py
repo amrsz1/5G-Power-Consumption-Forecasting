@@ -11,8 +11,13 @@ from src.dashboard_resources import (
     load_split_windows_cached,
 )
 from src.unified_predictor import load_unified_model_registry, predict
+from src.ui_theme import apply_brand_theme
 
 st.set_page_config(page_title="Model Comparison & Complexity", page_icon="⚖️", layout="wide")
+apply_brand_theme("**Model Comparison Guide:**
+- Multi-select models in the sidebar to compare **RMSE, MAE, sMAPE, R²** and **CPU Latency**.
+- Inspect the **Accuracy vs. Latency Pareto chart** and parity scatter plot.")
+
 
 RESULTS_DIR = "results"
 

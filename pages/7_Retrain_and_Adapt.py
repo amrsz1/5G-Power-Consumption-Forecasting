@@ -11,6 +11,7 @@ from src.csv_validator import validate_uploaded_csv
 from src.dashboard_resources import load_forecasting_bundle
 from src.unified_predictor import load_unified_model_registry
 from src.live_retrainer import (
+from src.ui_theme import apply_brand_theme
     build_windows_from_uploaded_df,
     generate_drifted_week_df,
     retrain_lightgbm_incremental,
@@ -18,6 +19,10 @@ from src.live_retrainer import (
 )
 
 st.set_page_config(page_title="Incremental Model Retraining", page_icon="🔄", layout="wide")
+apply_brand_theme("**Incremental Retraining Guide:**
+- Upload new data (≥ 84 rows) or use the built-in **Simulated Drift Week**.
+- Run **LightGBM Incremental** or **PyTorch Fine-Tune** to compare Before vs. After error.")
+
 
 ADAPTED_MODELS_DIR = os.path.join("models", "adapted")
 

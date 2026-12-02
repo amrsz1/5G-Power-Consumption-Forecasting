@@ -10,8 +10,13 @@ from src.dashboard_resources import (
     load_split_windows_cached,
 )
 from src.unified_predictor import load_unified_model_registry, predict
+from src.ui_theme import apply_brand_theme
 
 st.set_page_config(page_title="Anomaly Detection & Diagnostics", page_icon="🚨", layout="wide")
+apply_brand_theme("**Anomaly Inspector Guide:**
+- Select a station and switch between **±3σ** and **P01/P99** calibrated thresholds.
+- Enable **Inject Synthetic Test Anomaly** to preview live spike/drop root-cause diagnostics.")
+
 
 ANOMALY_DIR = os.path.join("reports", "anomaly_detection")
 RESULTS_DIR = "results"

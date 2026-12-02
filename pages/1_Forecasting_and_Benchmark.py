@@ -10,8 +10,13 @@ from src.dashboard_resources import (
     load_split_windows_cached,
 )
 from src.unified_predictor import load_unified_model_registry, predict
+from src.ui_theme import apply_brand_theme
 
 st.set_page_config(page_title="24h Power Forecast & Interval", page_icon="📈", layout="wide")
+apply_brand_theme("**24h Forecast Guide:**
+- Choose a **Station Group** (`test_unseen` / `test_seen`), **Base Station**, and **Model**.
+- Toggle the **90% / 95% / 99% Prediction Interval** and download the 24-hour CSV.")
+
 
 RESULTS_DIR = "results"
 BENCHMARK_DIR = os.path.join("reports", "final_benchmark")

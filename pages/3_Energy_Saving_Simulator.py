@@ -8,8 +8,13 @@ from src.energy_simulator import load_simulation_context, simulate, MODE_NAMES
 from src.savings_calculator import calculate_savings
 from src.load_warning_system import check_load_warning
 from src.sleep_recommender import recommend_sleep_window
+from src.ui_theme import apply_brand_theme
 
 st.set_page_config(page_title="5G Energy Saving Simulator", page_icon="🔋", layout="wide")
+apply_brand_theme("**Energy Simulator Guide:**
+- Select a station, **3GPP Mode (0–3)**, active hours, and local **Tariff / CO₂ factor**.
+- Check the top banner for **QoS High-Load Warnings** before applying Deep Sleep.")
+
 
 
 @st.cache_resource(show_spinner="Loading 5G Energy Saving Simulator context...")

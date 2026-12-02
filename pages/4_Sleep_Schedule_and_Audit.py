@@ -1,8 +1,13 @@
 import os
 import pandas as pd
 import streamlit as st
+from src.ui_theme import apply_brand_theme
 
 st.set_page_config(page_title="Sleep Schedule & Audit", page_icon="🌙", layout="wide")
+apply_brand_theme("**Sleep Schedule & Audit Guide:**
+- Review automated lowest-load sleep windows across all 80 base stations.
+- Inspect the **EDA Sanity Audit (`CHK-01` to `CHK-06`)** verifying physical consistency.")
+
 
 SIM_DIR = os.path.join("reports", "energy_simulator")
 RESULTS_DIR = "results"

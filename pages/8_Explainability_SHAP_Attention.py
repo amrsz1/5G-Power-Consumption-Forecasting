@@ -11,12 +11,17 @@ from src.dashboard_resources import (
 )
 from src.unified_predictor import load_unified_model_registry, predict
 from src.explainability_engine import (
+from src.ui_theme import apply_brand_theme
     extract_hybrid_temporal_attention,
     compute_shap_or_perturbation_attribution,
     get_feature_names,
 )
 
-st.set_page_config(page_title="Model Explainability (SHAP & Attention)", page_icon="🧠", layout="wide")
+st.set_page_config(page_title="Model Explainability (SHAP & Attention)
+apply_brand_theme("**Explainability Guide:**
+- Pick any forecast horizon step (`t+1` to `t+24`) in the sidebar.
+- Inspect **Temporal Attention** over past hours and **SHAP / Feature Attribution** drivers.")
+", page_icon="🧠", layout="wide")
 
 
 def main():
