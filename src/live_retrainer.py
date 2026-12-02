@@ -14,8 +14,11 @@ except ImportError:
     from sklearn.ensemble import HistGradientBoostingRegressor
     HAS_LGBM = False
 
-from src.config import FORECAST_HORIZON, LOOKBACK_WINDOW, RANDOM_SEED
+import src.config as cfg
+from src.config import FORECAST_HORIZON, RANDOM_SEED
 from src.unified_predictor import _extract_tabular_summary, _inverse_scale_predictions
+
+LOOKBACK_WINDOW = getattr(cfg, "LOOKBACK_WINDOW", getattr(cfg, "INPUT_WINDOW", 48))
 
 
 def build_windows_from_uploaded_df(

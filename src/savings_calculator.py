@@ -67,6 +67,7 @@ def calculate_savings(
         "baseline_co2_kg": round(baseline_co2_kg, 3),
         "with_saving_co2_kg": round(with_saving_co2_kg, 3),
         "saved_co2_kg": round(saved_co2_kg, 3),
+        "annual_saved_kwh": round(annual_saved_kwh, 2),
         "annual_saved_mwh": round(annual_saved_kwh / 1000.0, 3),
         "annual_saved_cost": round(annual_saved_cost, 2),
         "annual_saved_co2_tons": round(annual_saved_co2_tons, 3),
