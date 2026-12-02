@@ -17,11 +17,11 @@ from src.ui_theme import apply_brand_theme
     get_feature_names,
 )
 
-st.set_page_config(page_title="Model Explainability (SHAP & Attention)
-apply_brand_theme("**Explainability Guide:**
+st.set_page_config(page_title="Model Explainability (SHAP & Attention)", page_icon="🧠", layout="wide")
+apply_brand_theme("""**Explainability Guide:**
 - Pick any forecast horizon step (`t+1` to `t+24`) in the sidebar.
-- Inspect **Temporal Attention** over past hours and **SHAP / Feature Attribution** drivers.")
-", page_icon="🧠", layout="wide")
+- Inspect **Temporal Attention** over past hours and **SHAP / Feature Attribution** drivers.""")
+
 
 
 def main():

@@ -19,9 +19,9 @@ from src.ui_theme import apply_brand_theme
 )
 
 st.set_page_config(page_title="Incremental Model Retraining", page_icon="🔄", layout="wide")
-apply_brand_theme("**Incremental Retraining Guide:**
+apply_brand_theme("""**Incremental Retraining Guide:**
 - Upload new data (≥ 84 rows) or use the built-in **Simulated Drift Week**.
-- Run **LightGBM Incremental** or **PyTorch Fine-Tune** to compare Before vs. After error.")
+- Run **LightGBM Incremental** or **PyTorch Fine-Tune** to compare Before vs. After error.""")
 
 
 ADAPTED_MODELS_DIR = os.path.join("models", "adapted")

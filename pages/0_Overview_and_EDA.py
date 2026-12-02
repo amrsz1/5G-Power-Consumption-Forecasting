@@ -7,9 +7,9 @@ import streamlit as st
 from src.ui_theme import apply_brand_theme
 
 st.set_page_config(page_title="Overview & Interactive EDA", page_icon="📊", layout="wide")
-apply_brand_theme("**Overview & EDA Guide:**
+apply_brand_theme("""**Overview & EDA Guide:**
 - Filter stations by **RU Hardware Type** or **Duplex Mode** in the sidebar.
-- Hover over any Plotly chart to inspect exact kWh values, quartiles, and diurnal peaks.")
+- Hover over any Plotly chart to inspect exact kWh values, quartiles, and diurnal peaks.""")
 
 
 CLEAN_PARQUET = os.path.join("data", "processed", "clean.parquet")
