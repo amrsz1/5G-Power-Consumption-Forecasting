@@ -1,3 +1,4 @@
+import ast
 import os
 import re
 
@@ -52,93 +53,68 @@ PAGE_TIPS = {
 }
 
 
-def find_matching_call_end(text: str, start_idx: int) -> int:
-    """Find the exact closing parenthesis index matching the first '(' after start_idx."""
-    open_pos = text.find("(", start_idx)
-    if open_pos == -1:
-        return -1
-    depth = 0
-    in_quote = None
-    i = open_pos
-    while i < len(text):
-        ch = text[i]
-        if in_quote:
-            if ch == "\\" and i + 1 < len(text):
-                i += 2
-                continue
-            if ch == in_quote:
-                in_quote = None
-        else:
-            if ch in ("'", '"'):
-                in_quote = ch
-            elif ch == "(":
-                depth += 1
-            elif ch == ")":
-                depth -= 1
-                if depth == 0:
-                    return i + 1
-        i += 1
-    return -1
-
-
-def clean_previous_broken_patch(content: str) -> str:
-    """Remove any prior broken or valid apply_brand_theme injection before re-applying cleanly."""
-    content = content.replace("from src.ui_theme import apply_brand_theme\n", "")
-    content = re.sub(r'\n?apply_brand_theme\(".*?"\)\n?', "", content, flags=re.DOTALL)
-    content = re.sub(r'\n?apply_brand_theme\(""".*?"""\)\n?', "", content, flags=re.DOTALL)
-    return content
+def strip_all_theme_injections(content: str) -> str:
+    """Remove any previous theme import or apply_brand_theme call cleanly."""
+    cleaned_lines = []
+    for line in content.splitlines(keepends=True):
+        if line.strip() == "from src.ui_theme import apply_brand_theme":
+            continue
+        cleaned_lines.append(line)
+    text = "".join(cleaned_lines)
+    text = re.sub(r'\n?apply_brand_theme\(""".*?"""\)\n?', "\n", text, flags=re.DOTALL)
+    text = re.sub(r'\n?apply_brand_theme\(".*?"\)\n?', "\n", text, flags=re.DOTALL)
+    return text
 
 
 def patch_page_file(filepath: str, filename: str) -> str:
     with open(filepath, "r", encoding="utf-8") as f:
-        content = f.read()
+        raw_content = f.read()
 
-    # 1. Clean any broken injection from the previous run
-    content = clean_previous_broken_patch(content)
+    clean_content = strip_all_theme_injections(raw_content)
+    tree = ast.parse(clean_content, filename=filename)
+
+    last_import_end_line = 0
+    set_page_cfg_end_line = 0
+
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            last_import_end_line = max(last_import_end_line, getattr(node, "end_lineno", node.lineno))
+        elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+            func = node.value.func
+            if isinstance(func, ast.Attribute) and func.attr == "set_page_config":
+                set_page_cfg_end_line = getattr(node, "end_lineno", node.lineno)
 
     tip_text = PAGE_TIPS.get(
         filename,
         "**Usage Tip:** Use the sidebar controls to adjust station parameters and refresh charts.",
     )
 
-    import_line = "from src.ui_theme import apply_brand_theme\n"
-    call_block = f'\napply_brand_theme("""{tip_text}""")\n'
+    lines = clean_content.splitlines(keepends=True)
+    import_stmt = "from src.ui_theme import apply_brand_theme\n"
+    call_stmt = f'apply_brand_theme("""{tip_text}""")\n'
 
-    # 2. Insert import after top-level imports
-    lines = content.splitlines(keepends=True)
-    last_import_idx = 0
-    for idx, line in enumerate(lines):
-        stripped = line.strip()
-        if stripped.startswith("import ") or stripped.startswith("from "):
-            last_import_idx = idx
-        elif stripped.startswith("st.set_page_config"):
-            break
-
-    lines.insert(last_import_idx + 1, import_line)
-    updated = "".join(lines)
-
-    # 3. Find exact end of st.set_page_config(...) using balanced parentheses
-    cfg_pos = updated.find("st.set_page_config")
-    if cfg_pos != -1:
-        end_pos = find_matching_call_end(updated, cfg_pos)
-        if end_pos != -1:
-            updated = updated[:end_pos] + call_block + updated[end_pos:]
-        else:
-            updated = import_line + call_block + content
+    # Insert call after st.set_page_config if present, otherwise after imports
+    if set_page_cfg_end_line > 0 and set_page_cfg_end_line >= last_import_end_line:
+        lines.insert(set_page_cfg_end_line, call_stmt)
+        lines.insert(last_import_end_line, import_stmt)
+    elif set_page_cfg_end_line > 0:
+        # Some imports appear after st.set_page_config; place both after the later one
+        target_line = max(last_import_end_line, set_page_cfg_end_line)
+        lines.insert(target_line, import_stmt + call_stmt)
     else:
-        updated = import_line + call_block + updated
+        lines.insert(last_import_end_line, import_stmt + call_stmt)
+
+    final_code = "".join(lines)
+    # Verify AST syntax before writing
+    ast.parse(final_code, filename=filename)
 
     with open(filepath, "w", encoding="utf-8") as f:
-        f.write(updated)
+        f.write(final_code)
 
-    return "FIXED_AND_PATCHED_OK"
+    return "AST_VERIFIED_OK"
 
 
 def main():
-    if not os.path.isdir(PAGES_DIR):
-        print(f"[ERROR] Directory '{PAGES_DIR}' not found.")
-        return
-
     for fname in sorted(os.listdir(PAGES_DIR)):
         if fname.endswith(".py"):
             fpath = os.path.join(PAGES_DIR, fname)

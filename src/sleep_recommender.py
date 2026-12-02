@@ -225,7 +225,30 @@ def main():
     plt.savefig(SLEEP_PNG, dpi=220)
     plt.close()
     print(f"[SAVED] Sleep Recommendations Chart -> {SLEEP_PNG}")
-
+        
+def recommend_sleep_window(
+    station: str,
+    context: Optional[dict] = None,
+    window_index: int = 0,
+    window_duration: int = 5,
+    tariff_per_kwh: float = 2.35,
+    co2_factor_kg_per_kwh: float = 0.45,
+    currency: str = "EGP",
+) -> Dict[str, Union[str, int, float, List[int]]]:
+    """Compatibility wrapper returning recommended_start_hour, recommended_end_hour, and recommended_mode."""
+    res = recommend_sleep_hours(
+        station=station,
+        context=context,
+        window_index=window_index,
+        window_duration=window_duration,
+        tariff_per_kwh=tariff_per_kwh,
+        co2_factor_kg_per_kwh=co2_factor_kg_per_kwh,
+        currency=currency,
+    )
+    res["recommended_start_hour"] = res["start_hour"]
+    res["recommended_end_hour"] = res["end_hour"]
+    res["recommended_mode"] = res["recommended_mode_id"]
+    return res
 
 if __name__ == "__main__":
     main()
