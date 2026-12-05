@@ -569,20 +569,36 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
       } else if (mode === "bar_seq") {
         let maxTarget = 0;
         const barList = [];
+        const yAxisTitle = (layout.yaxis && layout.yaxis.title && layout.yaxis.title.text)
+          ? String(layout.yaxis.title.text)
+          : "";
+        const unitMatch = yAxisTitle.match(/\(([^)]+)\)/);
+        const axisUnit = unitMatch ? unitMatch[1].trim() : "";
+
         fullData.forEach((tr, tIdx) => {
           const ys = tr.y || [];
           const texts = tr.text || [];
+          const tpl = tr.texttemplate ? String(tr.texttemplate) : "";
+          const tplSuffix = tpl.replace(/%\{[^}]+\}/g, "").trim();
+
           ys.forEach((v, bIdx) => {
             const n = Number(v);
             if (!isNaN(n) && n > maxTarget) maxTarget = n;
-            const rawLbl = (texts[bIdx] !== undefined && texts[bIdx] !== "")
-              ? String(texts[bIdx])
-              : (isNaN(n) ? "" : n.toFixed(2) + " kWh");
+
+            let baseTxt = (texts[bIdx] !== undefined && texts[bIdx] !== null && String(texts[bIdx]).trim() !== "")
+              ? String(texts[bIdx]).trim()
+              : (isNaN(n) ? "" : n.toFixed(2));
+
+            let suffix = tplSuffix || axisUnit;
+            if (suffix && baseTxt && !baseTxt.endsWith(suffix)) {
+              baseTxt = suffix === "%" ? (baseTxt + "%") : (baseTxt + " " + suffix);
+            }
+
             barList.push({
               tIdx: tIdx,
               bIdx: bIdx,
               target: isNaN(n) ? 0 : n,
-              label: rawLbl
+              label: baseTxt
             });
           });
         });
