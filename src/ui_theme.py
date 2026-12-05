@@ -620,7 +620,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
 
                   if (sub >= subSteps) {{
                     sub = 0;
-                    pIdx++;
+                    pIdx += Math.max(1, Math.ceil(xs.length / 45));
                   }}
                   setTimeout(stepWave, 16);
                 }} else {{
