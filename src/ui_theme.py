@@ -12,6 +12,8 @@ import streamlit.components.v1 as components
 
 _PATCHED = False
 
+print(f"[theme] loaded from: {__file__}")
+
 VIBRANT_PALETTE = [
     "#0d9488",
     "#0284c7",
@@ -957,13 +959,25 @@ def _install_global_patches() -> None:
         return
     _PATCHED = True
 
-    orig_plotly_chart = st.plotly_chart
-    orig_dataframe = st.dataframe
-    orig_table = st.table
-    orig_title = st.title
-    orig_header = st.header
-    orig_subheader = st.subheader
-    orig_selectbox = st.selectbox
+    if not hasattr(st, "_green_ran_originals"):
+        st._green_ran_originals = {
+            "plotly_chart": st.plotly_chart,
+            "dataframe": st.dataframe,
+            "table": st.table,
+            "title": st.title,
+            "header": st.header,
+            "subheader": st.subheader,
+            "selectbox": st.selectbox,
+        }
+    _orig = st._green_ran_originals
+
+    orig_plotly_chart = _orig["plotly_chart"]
+    orig_dataframe = _orig["dataframe"]
+    orig_table = _orig["table"]
+    orig_title = _orig["title"]
+    orig_header = _orig["header"]
+    orig_subheader = _orig["subheader"]
+    orig_selectbox = _orig["selectbox"]
 
     def patched_selectbox(label: str, options: Any, index: int = 0, *args: Any, **kwargs: Any) -> Any:
         try:
