@@ -252,6 +252,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
     fig = _enhance_plotly_figure(fig)
 
     clean_traces: List[Dict[str, Any]] = []
+    bar_palette = ["#94a3b8", "#0284c7", "#0d9488", "#10b981", "#f97316", "#8b5cf6"]
     for idx, tr in enumerate(fig.data):
         d = _to_py(tr.to_plotly_json())
         if hasattr(tr, "x") and tr.x is not None:
@@ -276,14 +277,15 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
 
         elif ttype == "bar":
             m = d.setdefault("marker", {})
-            if not m.get("color") and not m.get("colorscale"):
-                if len(fig.data) == 1 and isinstance(d.get("x"), list) and len(d["x"]) <= 12:
-                    m["color"] = [VIBRANT_PALETTE[i % len(VIBRANT_PALETTE)] for i in range(len(d["x"]))]
-                else:
-                    m["color"] = col
-            elif m.get("colorscale") and isinstance(m.get("colorscale"), str):
-                if m["colorscale"].lower() in {"teal", "tealgrn"}:
-                    m["colorscale"] = "Tealgrn"
+            # Clear coloraxis / continuous numeric color arrays so bars never turn black
+            m.pop("coloraxis", None)
+            m.pop("colorscale", None)
+            if len(fig.data) == 1 and isinstance(d.get("x"), list):
+                n_bars = len(d["x"])
+                m["color"] = [bar_palette[i % len(bar_palette)] for i in range(n_bars)]
+            else:
+                m["color"] = col
+            m["line"] = dict(color="#ffffff", width=1.5)
 
         elif ttype in {"scatter", "scattergl", "scatter3d"}:
             l = d.setdefault("line", {})
@@ -298,6 +300,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
     clean_layout = _to_py(fig.layout.to_plotly_json())
     clean_layout["colorway"] = VIBRANT_PALETTE
     clean_layout.pop("template", None)
+    clean_layout.pop("coloraxis", None)
 
     trace_types = {t.get("type", "scatter") for t in clean_traces}
 
@@ -565,35 +568,77 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           runWaveCycle();
         }});
       }} else if (mode === "bar_seq") {{
+        // Lock Y-axis range from 0 to max target so bars visibly fill from bottom to top
+        let maxTarget = 0;
+        fullData.forEach(tr => {{
+          (tr.y || []).forEach(v => {{
+            const n = Number(v);
+            if (!isNaN(n) && n > maxTarget) maxTarget = n;
+          }});
+        }});
+        if (maxTarget > 0) {{
+          layout.yaxis = Object.assign({{}}, layout.yaxis || {{}}, {{
+            range: [0, maxTarget * 1.18],
+            autorange: false
+          }});
+        }}
+        layout.barmode = "overlay";
+
+        // Ghost empty bar containers showing the full target slot to be filled
+        const ghostTraces = fullData.map(tr => ({{
+          type: "bar",
+          x: tr.x || [],
+          y: tr.y || [],
+          showlegend: false,
+          hoverinfo: "skip",
+          marker: {{
+            color: "rgba(203, 213, 225, 0.28)",
+            line: {{ color: "#94a3b8", width: 1.5 }}
+          }}
+        }}));
+
         const initBars = fullData.map(tr => {{
           const c = Object.assign({{}}, tr);
           const ys = tr.y || [];
           c.y = ys.map(() => 0);
           c.text = ys.map(() => "");
           c.textposition = "outside";
+          c.cliponaxis = false;
+          c.textfont = {{ size: 12.5, color: "#0f172a", family: "Segoe UI, Inter, sans-serif" }};
           return c;
         }});
-        Plotly.newPlot(gd, initBars, layout, config).then(() => {{
+
+        const ghostCount = ghostTraces.length;
+
+        Plotly.newPlot(gd, ghostTraces.concat(initBars), layout, config).then(() => {{
           attachInteractions();
 
           function runBarCycle() {{
             fullData.forEach((tr, tIdx) => {{
               const ys = tr.y || [];
-              Plotly.restyle(gd, {{ y: [ys.map(() => 0)], text: [ys.map(() => "")] }}, [tIdx]);
+              Plotly.restyle(gd, {{ y: [ys.map(() => 0)], text: [ys.map(() => "")] }}, [ghostCount + tIdx]);
             }});
 
             const tr0 = fullData[0];
             const totalBars = (tr0.x || []).length;
             let bIdx = 0;
             let step = 0;
-            const stepsPerBar = 10;
+            const stepsPerBar = 14;
 
             function animateBars() {{
               if (bIdx >= totalBars) {{
                 scheduleNextLoop(runBarCycle, 3500);
                 return;
               }}
-              step++;
+
+              const targetVal = Number((tr0.y || [])[bIdx] || 0);
+              // Fast-complete zero bars immediately so text writes right away
+              if (targetVal <= 0) {{
+                step = stepsPerBar;
+              }} else {{
+                step++;
+              }}
+
               const ratio = Math.min(1, step / stepsPerBar);
               const ease = 1 - Math.pow(1 - ratio, 3);
 
@@ -605,29 +650,29 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
                   if (i === bIdx) return Number(val) * ease;
                   return 0;
                 }});
+                // Write the number ONLY after the bar reaches its full target (ratio >= 1)
                 const curTxt = ys.map((_, i) => {{
                   if (i < bIdx) return texts[i];
                   if (i === bIdx && ratio >= 1) return texts[i];
                   return "";
                 }});
-                Plotly.restyle(gd, {{ y: [curY], text: [curTxt] }}, [tIdx]);
+                Plotly.restyle(gd, {{ y: [curY], text: [curTxt] }}, [ghostCount + tIdx]);
               }});
 
               if (step >= stepsPerBar) {{
                 step = 0;
                 bIdx++;
-                setTimeout(animateBars, 55);
+                setTimeout(animateBars, 140);
               }} else {{
-                setTimeout(animateBars, 18);
+                setTimeout(animateBars, 22);
               }}
             }}
-            setTimeout(animateBars, 80);
+            setTimeout(animateBars, 100);
           }}
 
           runBarCycle();
         }});
       }} else if (mode === "box_seq") {{
-        // Sort box traces bottom-to-top by median/mean Y
         const orderedBoxes = fullData.map((tr, origIdx) => ({{
           origIdx,
           tr,
@@ -682,14 +727,12 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           runBoxCycle();
         }});
       }} else if (mode === "scatter_seq") {{
-        // Order RU / scatter traces strictly from bottom (lowest mean Y) to top (highest mean Y)
         const orderedTraces = fullData.map((tr, origIdx) => {{
           const pairs = (tr.x || []).map((xv, i) => ({{
             x: xv,
             y: tr.y[i],
             yNum: Number(tr.y[i])
           }}));
-          // Sort points within each RU bottom-to-top (and left-to-right on ties)
           pairs.sort((a, b) => (a.yNum - b.yNum) || (Number(a.x) - Number(b.x)));
           return {{
             origIdx,
@@ -748,7 +791,6 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           runScatterCycle();
         }});
       }} else if (mode === "perspective_seq") {{
-        // 3D Perspective plot: draw each trace bottom-to-top along Z axis + gentle camera orbit
         const ordered3D = fullData.map((tr, origIdx) => {{
           const zs = tr.z || tr.y || [];
           return {{
@@ -772,7 +814,6 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           attachInteractions();
           let angle = 1.25;
 
-          // Subtle continuous 3D camera breathing when not hovered
           setInterval(() => {{
             if (isHovered) return;
             angle += 0.018;
