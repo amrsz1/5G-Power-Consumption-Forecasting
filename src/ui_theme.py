@@ -918,7 +918,8 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
 
 
 def _render_hover_currency_picker(label: str, opt_list: List[str], index: int = 0, key: Optional[str] = None) -> str:
-    state_key = f"__cur_pick_{key or label}"
+    safe_key = re.sub(r"[^a-zA-Z0-9_]", "_", str(key or label))
+    state_key = f"__cur_pick_{safe_key}"
     if state_key not in st.session_state or st.session_state[state_key] not in opt_list:
         safe_idx = index if 0 <= index < len(opt_list) else 0
         st.session_state[state_key] = opt_list[safe_idx]
@@ -927,22 +928,23 @@ def _render_hover_currency_picker(label: str, opt_list: List[str], index: int = 
     sel_code = extract_currency_code(selected)
     sel_flag = CURRENCY_SVGS.get(sel_code, "")
 
-    with st.container():
+    # key هنا بيدّي الـ container class اسمه st-key-curpick_xxx
+    with st.container(key=f"curpick_{safe_key}"):
         st.markdown(
             f"""
-            <div class="cur-anchor">
-              <div class="cur-hover-label">{html.escape(str(label))}</div>
-              <div class="cur-hover-selected">
-                {sel_flag}
-                <span>{html.escape(str(selected))}</span>
-              </div>
+            <div class="cur-hover-label">{html.escape(str(label))}</div>
+            <div class="cur-hover-selected">
+              {sel_flag}
+              <span>{html.escape(str(selected))}</span>
+              <span class="cur-caret">▾</span>
             </div>
             """,
             unsafe_allow_html=True,
         )
         for opt in opt_list:
             code = extract_currency_code(opt)
-            if st.button(str(opt), key=f"{state_key}_btn_{code}", use_container_width=True):
+            # key فيه كود العملة -> class اسمه st-key-curbtn_USD مثلا
+            if st.button(str(opt), key=f"curbtn_{safe_key}_{code}", use_container_width=True):
                 st.session_state[state_key] = opt
                 st.rerun()
 
@@ -971,8 +973,13 @@ def _install_global_patches() -> None:
 
         is_currency_widget = (
             "currency" in str(label).lower()
-            and opt_list
-            and all(isinstance(o, str) and extract_currency_code(o) in CURRENCY_SVGS and len(o.strip()) <= 6 for o in opt_list)
+            and 0 < len(opt_list) <= 10
+            and all(
+                isinstance(o, str)
+                and len(o.strip()) <= 6
+                and extract_currency_code(o) in CURRENCY_SVGS
+                for o in opt_list
+            )
         )
         if is_currency_widget:
             return _render_hover_currency_picker(
@@ -1037,21 +1044,21 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
 
     flag_btn_css = "\n".join(
         f"""
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"]:nth-of-type({idx + 1}) button::before {{
-            content: "";
-            display: inline-block;
-            width: 22px;
-            height: 15px;
-            margin-right: 10px;
-            border-radius: 2px;
-            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
-            background-image: url("{CURRENCY_DATA_URIS[code]}");
-            background-size: cover;
-            background-position: center;
-            flex-shrink: 0;
-        }}
-        """
-        for idx, code in enumerate(["EGP", "USD", "EUR", "SAR", "AED", "GBP"])
+    [class*="st-key-curbtn_"][class*="_{code}"] button::before {{
+        content: "";
+        display: inline-block;
+        width: 22px;
+        height: 15px;
+        margin-right: 10px;
+        border-radius: 2px;
+        box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
+        background-image: url("{CURRENCY_DATA_URIS[code]}");
+        background-size: cover;
+        background-position: center;
+        flex-shrink: 0;
+    }}
+    """
+        for code in CURRENCY_OPTIONS
     )
 
     st.markdown(
@@ -1435,19 +1442,24 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             cursor: pointer;
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }}
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) {{
-            gap: 0 !important;
+        .cur-caret {{
+            margin-left: auto;
+            color: #64748b;
+            font-size: 0.8rem;
         }}
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) > div {{
+
+        [class*="st-key-curpick_"] {{
             gap: 0 !important;
+            position: relative;
         }}
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor):hover .cur-hover-selected {{
+        [class*="st-key-curpick_"]:hover .cur-hover-selected {{
             border-color: #0284c7;
             border-bottom-left-radius: 0;
             border-bottom-right-radius: 0;
             box-shadow: 0 4px 12px rgba(2, 132, 199, 0.12);
         }}
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"] {{
+
+        [class*="st-key-curbtn_"] {{
             max-height: 0 !important;
             opacity: 0 !important;
             overflow: hidden !important;
@@ -1456,12 +1468,12 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             pointer-events: none !important;
             transition: max-height 0.22s ease, opacity 0.18s ease !important;
         }}
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor):hover [data-testid="stButton"] {{
+        [class*="st-key-curpick_"]:hover [class*="st-key-curbtn_"] {{
             max-height: 44px !important;
             opacity: 1 !important;
             pointer-events: auto !important;
         }}
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"] button {{
+        [class*="st-key-curbtn_"] button {{
             border-radius: 0 !important;
             border: 1px solid #e2e8f0 !important;
             border-top: none !important;
@@ -1473,13 +1485,13 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             min-height: 36px !important;
             box-shadow: none !important;
         }}
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"]:last-of-type button {{
-            border-bottom-left-radius: 10px !important;
-            border-bottom-right-radius: 10px !important;
-        }}
-        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"] button:hover {{
+        [class*="st-key-curbtn_"] button:hover {{
             background: #e0f2fe !important;
             color: #0284c7 !important;
+        }}
+        [class*="st-key-curbtn_"]:last-child button {{
+            border-bottom-left-radius: 10px !important;
+            border-bottom-right-radius: 10px !important;
         }}
         {flag_btn_css}
         </style>
