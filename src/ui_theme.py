@@ -623,7 +623,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
             const totalBars = (tr0.x || []).length;
             let bIdx = 0;
             let step = 0;
-            const stepsPerBar = 32;
+            const stepsPerBar = 55;
 
             function animateBars() {{
               if (bIdx >= totalBars) {{
@@ -662,9 +662,9 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
               if (step >= stepsPerBar) {{
                 step = 0;
                 bIdx++;
-                setTimeout(animateBars, 260);
+                setTimeout(animateBars, 400);
               }} else {{
-                setTimeout(animateBars, 32);
+                setTimeout(animateBars, 40);
               }}
             }}
             setTimeout(animateBars, 100);
