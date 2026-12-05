@@ -23,34 +23,6 @@ VIBRANT_PALETTE = [
     "#ec4899",
 ]
 
-CURRENCY_OPTIONS = [
-    "EGP",
-    "USD",
-    "EUR",
-    "SAR",
-    "AED",
-    "GBP",
-]
-
-CURRENCY_FLAG_MAP = {
-    "EGP": "🇪🇬 EGP",
-    "USD": "🇺🇸 USD",
-    "EUR": "🇪🇺 EUR",
-    "SAR": "🇸🇦 SAR",
-    "AED": "🇦🇪 AED",
-    "GBP": "🇬🇧 GBP",
-}
-
-
-def extract_currency_code(selection: str) -> str:
-    if not selection:
-        return "EGP"
-    for token in str(selection).split():
-        clean = token.strip()
-        if len(clean) == 3 and clean.isalpha() and clean.isupper():
-            return clean
-    return "EGP"
-
 
 def _to_py(val: Any) -> Any:
     if isinstance(val, (pd.Timestamp, np.datetime64)):
@@ -924,34 +896,6 @@ def _install_global_patches() -> None:
     orig_title = st.title
     orig_header = st.header
     orig_subheader = st.subheader
-    orig_selectbox = st.selectbox
-
-    def patched_selectbox(
-        label: str,
-        options: Any,
-        index: int = 0,
-        format_func: Any = None,
-        *args: Any,
-        **kwargs: Any,
-    ) -> Any:
-        try:
-            opt_list = list(options)
-        except Exception:
-            return orig_selectbox(label, options, index=index, format_func=format_func, *args, **kwargs)
-
-        is_currency_list = (
-            "currency" in str(label).lower()
-            and opt_list
-            and all(isinstance(o, str) and o.strip().upper() in CURRENCY_FLAG_MAP for o in opt_list)
-        )
-        if is_currency_list and format_func is None:
-            def _fmt(o: Any) -> str:
-                code = str(o).strip().upper()
-                return CURRENCY_FLAG_MAP.get(code, str(o))
-
-            return orig_selectbox(label, opt_list, index=index, format_func=_fmt, *args, **kwargs)
-
-        return orig_selectbox(label, opt_list, index=index, format_func=format_func, *args, **kwargs)
 
     def patched_plotly_chart(figure_or_data: Any, *args: Any, **kwargs: Any) -> Any:
         if isinstance(figure_or_data, go.Figure):
@@ -987,7 +931,6 @@ def _install_global_patches() -> None:
         render_section_header(txt, kind=kind)
         return None
 
-    st.selectbox = patched_selectbox
     st.plotly_chart = patched_plotly_chart
     st.dataframe = patched_dataframe
     st.table = patched_table
@@ -1363,16 +1306,6 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
         [data-testid="stNumberInput"] button:last-of-type:hover svg {
             fill: #ffffff !important;
             stroke: #ffffff !important;
-        }
-
-        [data-testid="stSelectbox"] > div > div {
-            border-radius: 10px !important;
-            cursor: pointer !important;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
-        }
-        [data-testid="stSelectbox"] > div > div:hover {
-            border-color: #0284c7 !important;
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
         }
         </style>
         """,
