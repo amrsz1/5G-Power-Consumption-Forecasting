@@ -575,12 +575,14 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           ys.forEach((v, bIdx) => {
             const n = Number(v);
             if (!isNaN(n) && n > maxTarget) maxTarget = n;
-            const lbl = (texts[bIdx] !== undefined && texts[bIdx] !== "") ? String(texts[bIdx]) : (isNaN(n) ? "" : n.toFixed(2));
+            const rawLbl = (texts[bIdx] !== undefined && texts[bIdx] !== "")
+              ? String(texts[bIdx])
+              : (isNaN(n) ? "" : n.toFixed(2) + " kWh");
             barList.push({
               tIdx: tIdx,
               bIdx: bIdx,
               target: isNaN(n) ? 0 : n,
-              label: lbl
+              label: rawLbl
             });
           });
         });
@@ -591,35 +593,22 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
             autorange: false
           });
         }
-        layout.barmode = "overlay";
-
-        const ghostTraces = fullData.map(tr => ({
-          type: "bar",
-          x: tr.x || [],
-          y: tr.y || [],
-          showlegend: false,
-          hoverinfo: "skip",
-          marker: {
-            color: "rgba(203, 213, 225, 0.25)",
-            line: { color: "#94a3b8", width: 1.6 }
-          }
-        }));
 
         const initBars = fullData.map(tr => {
           const c = Object.assign({}, tr);
           const ys = tr.y || [];
           c.y = ys.map(() => 0);
           c.text = ys.map(() => "");
+          c.texttemplate = "%{text}";
           c.textposition = "outside";
           c.cliponaxis = false;
           c.textfont = { size: 12.5, color: "#0f172a", family: "Segoe UI, Inter, sans-serif" };
           return c;
         });
 
-        const ghostCount = ghostTraces.length;
-        const activeIndices = fullData.map((_, i) => ghostCount + i);
+        const activeIndices = fullData.map((_, i) => i);
 
-        Plotly.newPlot(gd, ghostTraces.concat(initBars), layout, config).then(() => {
+        Plotly.newPlot(gd, initBars, layout, config).then(() => {
           attachInteractions();
 
           function runBarCycle() {
