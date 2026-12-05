@@ -293,10 +293,10 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
         elif ttype in {"scatter", "scattergl"}:
             l = d.setdefault("line", {})
             m = d.setdefault("marker", {})
-            if not l.get("color"):
-                l["color"] = col
-            if not m.get("color"):
-                m["color"] = col
+            l["color"] = col
+            m["color"] = col
+            if d.get("fill") and d.get("fill") != "none":
+                d["fillcolor"] = col + "33"
 
         clean_traces.append(d)
 
