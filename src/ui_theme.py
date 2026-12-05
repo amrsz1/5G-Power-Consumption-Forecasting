@@ -1,137 +1,1233 @@
+import base64
+import html
+import json
+import re
+from typing import Any, Dict, List, Optional
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
-import plotly.io as pio
+import streamlit.components.v1 as components
 
-BRAND_SVG_LOGO = """
-<svg width="54" height="54" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="ranGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F766E"/>
-      <stop offset="100%" stop-color="#0284C7"/>
-    </linearGradient>
-  </defs>
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ranGrad)"/>
-  <path d="M18 38C18 28 24 20 32 20C40 20 46 28 46 38" stroke="#CCFBF1" stroke-width="3" stroke-linecap="round"/>
-  <path d="M23 38C23 31 27 26 32 26C37 26 41 31 41 38" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="32" cy="38" r="3.5" fill="#FACC15"/>
-  <path d="M32 41.5V51M26 51H38" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-  <path d="M34 11L27 23H33L30 33L39 20H33L34 11Z" fill="#FACC15"/>
-</svg>
-"""
+_PATCHED = False
 
-CUSTOM_CSS = """
-<style>
-    /* Clean page spacing and typography */
-    .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 2.5rem;
-    }
-
-    /* Styled KPI Metric Cards */
-    div[data-testid="stMetric"] {
-        background: linear-gradient(135deg, #FFFFFF 0%, #F0FDFA 100%);
-        border: 1px solid #CCFBF1;
-        border-left: 4px solid #0F766E;
-        border-radius: 10px;
-        padding: 14px 16px;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    }
-
-    div[data-testid="stMetricLabel"] {
-        font-weight: 600;
-        color: #334155;
-        font-size: 0.88rem;
-    }
-
-    div[data-testid="stMetricValue"] {
-        color: #0F172A;
-        font-weight: 700;
-    }
-
-    /* Hero Header Banner */
-    .hero-banner {
-        background: linear-gradient(120deg, #0F172A 0%, #0F766E 60%, #0284C7 100%);
-        color: #FFFFFF;
-        padding: 1.4rem 1.8rem;
-        border-radius: 14px;
-        margin-bottom: 1.2rem;
-        box-shadow: 0 6px 18px rgba(15, 118, 110, 0.18);
-    }
-    .hero-banner h1 {
-        color: #FFFFFF !important;
-        margin: 0 0 0.35rem 0;
-        font-size: 1.65rem;
-    }
-    .hero-banner p {
-        color: #E2E8F0;
-        margin: 0;
-        font-size: 0.96rem;
-    }
-
-    /* Sidebar Brand Box */
-    .sidebar-brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 12px;
-        background: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 12px;
-        margin-bottom: 14px;
-    }
-    .sidebar-brand-title {
-        font-weight: 700;
-        font-size: 0.98rem;
-        color: #0F172A;
-        line-height: 1.2;
-    }
-    .sidebar-brand-sub {
-        font-size: 0.78rem;
-        color: #0F766E;
-        font-weight: 600;
-    }
-</style>
-"""
+CURRENCY_OPTIONS = [
+    "🇪🇬 EGP — Egyptian Pound",
+    "🇺🇸 USD — US Dollar",
+    "🇪🇺 EUR — Euro",
+    "🇸🇦 SAR — Saudi Riyal",
+    "🇦🇪 AED — UAE Dirham",
+    "🇬🇧 GBP — British Pound",
+]
 
 
-def apply_brand_theme(page_tip: str = "") -> None:
+def extract_currency_code(selection: str) -> str:
+    if not selection:
+        return "EGP"
+    parts = selection.split()
+    for token in parts:
+        clean = token.strip()
+        if len(clean) == 3 and clean.isalpha() and clean.isupper():
+            return clean
+    return "EGP"
+
+
+def _build_logo_data_uri() -> str:
+    svg = """
+    <svg xmlns="http://www.w3.org/2000/svg" width="240" height="58" viewBox="0 0 240 58">
+      <defs>
+        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#071925"/>
+          <stop offset="55%" stop-color="#065f63"/>
+          <stop offset="100%" stop-color="#0284c7"/>
+        </linearGradient>
+        <linearGradient id="boltGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fde047"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="4" width="50" height="50" rx="13" fill="url(#bgGrad)"/>
+      <path d="M16 33 A13 13 0 0 1 38 33" fill="none" stroke="#67e8f9" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M11 28 A19 19 0 0 1 43 28" fill="none" stroke="#a5f3fc" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+      <line x1="27" y1="31" x2="27" y2="45" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+      <line x1="21" y1="45" x2="33" y2="45" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="27" cy="30" r="3.2" fill="#facc15"/>
+      <polygon points="29,12 22,23 27,23 24,32 33,21 28,21" fill="url(#boltGrad)"/>
+      <text x="62" y="27" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#0f172a">Green-RAN 5G</text>
+      <text x="62" y="44" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0284c7">AI Power Forecasting</text>
+    </svg>
+    """.strip()
+    b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{b64}"
+
+
+def _detect_page_theme(title: str) -> Dict[str, str]:
+    t = (title or "").lower()
+    if "eda" in t or "overview" in t or "dataset" in t:
+        return {
+            "icon": """
+            <svg viewBox="0 0 64 64" class="hero-anim-svg">
+              <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <rect class="anim-bar-1" x="17" y="28" width="7" height="20" rx="2" fill="#6ee7b7"/>
+              <rect class="anim-bar-2" x="28.5" y="20" width="7" height="28" rx="2" fill="#fde047"/>
+              <rect class="anim-bar-3" x="40" y="15" width="7" height="33" rx="2" fill="#7dd3fc"/>
+              <path class="anim-pulse-line" d="M15 26 L26 21 L35 24 L48 14" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>""",
+            "bg": """
+            <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+              <g opacity="0.16" stroke="#ffffff" fill="none">
+                <rect class="bg-float-1" x="520" y="55" width="22" height="95" rx="4" fill="rgba(255,255,255,0.18)"/>
+                <rect class="bg-float-2" x="556" y="35" width="22" height="115" rx="4" fill="rgba(255,255,255,0.22)"/>
+                <rect class="bg-float-3" x="592" y="70" width="22" height="80" rx="4" fill="rgba(255,255,255,0.15)"/>
+                <rect class="bg-float-1" x="628" y="25" width="22" height="125" rx="4" fill="rgba(255,255,255,0.24)"/>
+                <rect class="bg-float-2" x="664" y="48" width="22" height="102" rx="4" fill="rgba(255,255,255,0.18)"/>
+                <path class="bg-wave-move" d="M460 120 Q530 40 600 85 T760 30" stroke-width="3"/>
+              </g>
+            </svg>""",
+        }
+    if "anomaly" in t or "root-cause" in t:
+        return {
+            "icon": """
+            <svg viewBox="0 0 64 64" class="hero-anim-svg">
+              <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <circle class="anim-radar-ring" cx="32" cy="34" r="14" fill="none" stroke="#fda4af" stroke-width="2"/>
+              <path d="M32 16 L47 43 L17 43 Z" fill="rgba(251,113,133,0.35)" stroke="#fde047" stroke-width="2.4" stroke-linejoin="round"/>
+              <line x1="32" y1="25" x2="32" y2="33" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="32" cy="38" r="1.8" fill="#ffffff"/>
+            </svg>""",
+            "bg": """
+            <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+              <g opacity="0.18" fill="none" stroke="#ffffff">
+                <circle class="bg-radar-1" cx="650" cy="90" r="35" stroke-width="2"/>
+                <circle class="bg-radar-2" cx="650" cy="90" r="65" stroke-width="1.5"/>
+                <circle class="bg-radar-3" cx="650" cy="90" r="95" stroke-width="1"/>
+                <polyline class="bg-wave-move" points="430,95 490,95 510,55 530,135 550,35 570,120 590,95 780,95" stroke-width="2.8"/>
+              </g>
+            </svg>""",
+        }
+    if "simulator" in t or "energy saving" in t:
+        return {
+            "icon": """
+            <svg viewBox="0 0 64 64" class="hero-anim-svg">
+              <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <rect x="21" y="18" width="22" height="32" rx="4" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+              <rect x="28" y="14" width="8" height="4" rx="1.5" fill="#ffffff"/>
+              <rect class="anim-charge" x="24" y="25" width="16" height="22" rx="2" fill="#4ade80"/>
+              <polygon points="33,22 27,32 32,32 29,41 37,30 32,30" fill="#fde047"/>
+            </svg>""",
+            "bg": """
+            <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+              <g opacity="0.17" fill="none" stroke="#ffffff">
+                <path class="bg-wave-move" d="M440 130 C510 130, 540 40, 620 40 C700 40, 720 120, 790 120" stroke-width="3"/>
+                <path class="bg-wave-move-slow" d="M440 145 C520 145, 550 65, 630 65 C710 65, 730 135, 790 135" stroke-width="2" stroke-dasharray="8 6"/>
+                <circle class="bg-float-1" cx="620" cy="40" r="7" fill="#6ee7b7"/>
+              </g>
+            </svg>""",
+        }
+    if "sleep" in t or "audit" in t:
+        return {
+            "icon": """
+            <svg viewBox="0 0 64 64" class="hero-anim-svg">
+              <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <path class="anim-moon" d="M36 17 A15 15 0 1 0 47 41 A12 12 0 1 1 36 17 Z" fill="#fde047"/>
+              <circle class="anim-star" cx="44" cy="21" r="2.2" fill="#ffffff"/>
+              <circle class="anim-star-delay" cx="48" cy="29" r="1.6" fill="#a5f3fc"/>
+            </svg>""",
+            "bg": """
+            <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+              <g opacity="0.17" fill="none" stroke="#ffffff">
+                <path class="bg-wave-move" d="M440 50 Q510 50 540 130 Q580 155 630 130 Q665 50 780 50" stroke-width="3"/>
+                <rect x="535" y="20" width="100" height="140" rx="8" fill="rgba(255,255,255,0.12)" stroke-dasharray="5 5"/>
+              </g>
+            </svg>""",
+        }
+    if "upload" in t or "validate" in t or "csv" in t:
+        return {
+            "icon": """
+            <svg viewBox="0 0 64 64" class="hero-anim-svg">
+              <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <path d="M20 42 H44" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+              <g class="anim-upload-arrow">
+                <line x1="32" y1="36" x2="32" y2="18" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+                <polyline points="24,25 32,17 40,25" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </svg>""",
+            "bg": """
+            <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+              <g opacity="0.16" stroke="#ffffff" fill="none">
+                <rect x="510" y="30" width="230" height="24" rx="5" fill="rgba(255,255,255,0.15)"/>
+                <rect class="bg-float-1" x="510" y="64" width="230" height="24" rx="5"/>
+                <rect class="bg-float-2" x="510" y="98" width="230" height="24" rx="5"/>
+                <rect class="bg-float-3" x="510" y="132" width="230" height="24" rx="5"/>
+              </g>
+            </svg>""",
+        }
+    if "comparison" in t or "multi-model" in t:
+        return {
+            "icon": """
+            <svg viewBox="0 0 64 64" class="hero-anim-svg">
+              <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <line x1="32" y1="16" x2="32" y2="48" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+              <line x1="22" y1="48" x2="42" y2="48" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+              <g class="anim-scale-beam">
+                <line x1="16" y1="24" x2="48" y2="24" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="18" cy="31" r="4.5" fill="#6ee7b7"/>
+                <circle cx="46" cy="31" r="4.5" fill="#7dd3fc"/>
+              </g>
+            </svg>""",
+            "bg": """
+            <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+              <g opacity="0.17" stroke="#ffffff" fill="none">
+                <line x1="480" y1="145" x2="750" y2="35" stroke-width="2.5" stroke-dasharray="6 6"/>
+                <circle class="bg-float-1" cx="530" cy="122" r="8" fill="#fde047"/>
+                <circle class="bg-float-2" cx="610" cy="90" r="10" fill="#6ee7b7"/>
+                <circle class="bg-float-3" cx="695" cy="56" r="9" fill="#7dd3fc"/>
+              </g>
+            </svg>""",
+        }
+    if "retrain" in t or "adaptation" in t:
+        return {
+            "icon": """
+            <svg viewBox="0 0 64 64" class="hero-anim-svg">
+              <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <g class="anim-spin-slow">
+                <path d="M32 17 A15 15 0 1 1 19 39" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>
+                <polyline points="27,13 33,17 28,22" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <circle cx="32" cy="32" r="4" fill="#6ee7b7"/>
+            </svg>""",
+            "bg": """
+            <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+              <g opacity="0.17" stroke="#ffffff" fill="none">
+                <circle class="bg-radar-1" cx="640" cy="90" r="42" stroke-width="2.5" stroke-dasharray="14 8"/>
+                <circle class="bg-radar-2" cx="640" cy="90" r="74" stroke-width="2" stroke-dasharray="10 10"/>
+              </g>
+            </svg>""",
+        }
+    if "explainability" in t or "shap" in t or "attention" in t:
+        return {
+            "icon": """
+            <svg viewBox="0 0 64 64" class="hero-anim-svg">
+              <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <line x1="20" y1="22" x2="32" y2="32" stroke="#a5f3fc" stroke-width="2"/>
+              <line x1="20" y1="42" x2="32" y2="32" stroke="#a5f3fc" stroke-width="2"/>
+              <line x1="32" y1="32" x2="45" y2="22" stroke="#fde047" stroke-width="2.2"/>
+              <line x1="32" y1="32" x2="45" y2="42" stroke="#fde047" stroke-width="2.2"/>
+              <circle class="anim-node" cx="20" cy="22" r="4" fill="#6ee7b7"/>
+              <circle class="anim-node-delay" cx="20" cy="42" r="4" fill="#6ee7b7"/>
+              <circle class="anim-node" cx="32" cy="32" r="5.5" fill="#fde047"/>
+              <circle class="anim-node-delay" cx="45" cy="22" r="4" fill="#ffffff"/>
+              <circle class="anim-node" cx="45" cy="42" r="4" fill="#ffffff"/>
+            </svg>""",
+            "bg": """
+            <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+              <g opacity="0.18" stroke="#ffffff" fill="none">
+                <line x1="490" y1="45" x2="610" y2="90" stroke-width="2"/>
+                <line x1="490" y1="135" x2="610" y2="90" stroke-width="2"/>
+                <line x1="610" y1="90" x2="740" y2="50" stroke-width="2.5"/>
+                <line x1="610" y1="90" x2="740" y2="130" stroke-width="2.5"/>
+                <circle class="bg-float-1" cx="490" cy="45" r="7" fill="#6ee7b7"/>
+                <circle class="bg-float-2" cx="490" cy="135" r="7" fill="#6ee7b7"/>
+                <circle class="bg-float-3" cx="610" cy="90" r="10" fill="#fde047"/>
+                <circle class="bg-float-1" cx="740" cy="50" r="8" fill="#ffffff"/>
+                <circle class="bg-float-2" cx="740" cy="130" r="8" fill="#ffffff"/>
+              </g>
+            </svg>""",
+        }
+    return {
+        "icon": """
+        <svg viewBox="0 0 64 64" class="hero-anim-svg">
+          <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+          <path class="anim-wave-inner" d="M21 36 A13 13 0 0 1 43 36" fill="none" stroke="#67e8f9" stroke-width="2.6" stroke-linecap="round"/>
+          <path class="anim-wave-outer" d="M15 30 A20 20 0 0 1 49 30" fill="none" stroke="#a5f3fc" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="32" y1="34" x2="32" y2="49" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="25" y1="49" x2="39" y2="49" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="32" cy="33" r="3.4" fill="#facc15"/>
+          <polygon class="anim-bolt" points="34,13 26,25 32,25 29,35 39,23 33,23" fill="#fde047"/>
+        </svg>""",
+        "bg": """
+        <svg viewBox="0 0 800 180" preserveAspectRatio="none" class="hero-bg-svg">
+          <g opacity="0.18" fill="none" stroke="#ffffff">
+            <circle class="bg-radar-1" cx="670" cy="90" r="38" stroke-width="2"/>
+            <circle class="bg-radar-2" cx="670" cy="90" r="72" stroke-width="1.6"/>
+            <circle class="bg-radar-3" cx="670" cy="90" r="108" stroke-width="1.2"/>
+            <path class="bg-wave-move" d="M430 125 Q510 55 590 95 T770 45" stroke-width="3"/>
+            <circle class="bg-float-1" cx="670" cy="90" r="6" fill="#fde047"/>
+          </g>
+        </svg>""",
+    }
+
+
+def render_hero_banner(title: str, subtitle: str = "") -> None:
+    clean_title = re.sub(r"^[^\w\s]+\s*", "", title or "").strip()
+    theme = _detect_page_theme(clean_title)
+    sub_html = f'<div class="green-hero-sub">{html.escape(subtitle)}</div>' if subtitle else ""
+    banner_html = f"""
+    <div class="green-hero-banner">
+      {theme["bg"]}
+      <div class="green-hero-content">
+        <div class="green-hero-icon-wrap" title="{html.escape(clean_title)}">
+          {theme["icon"]}
+        </div>
+        <div class="green-hero-text">
+          <div class="green-hero-title">{html.escape(clean_title)}</div>
+          {sub_html}
+        </div>
+      </div>
+    </div>
     """
-    Inject unified CSS styling, Plotly color palette, sidebar logo badge,
-    and concise contextual usage instructions for the active dashboard page.
-    """
-    pio.templates.default = "plotly_white"
-    st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
-
-    with st.sidebar:
-        st.markdown(
-            f"""
-            <div class="sidebar-brand">
-                <div>{BRAND_SVG_LOGO}</div>
-                <div>
-                    <div class="sidebar-brand-title">5G Green-RAN AI</div>
-                    <div class="sidebar-brand-sub">Energy & O-RAN Suite</div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if page_tip:
-            with st.expander("ℹ️ Page Usage Guide", expanded=False):
-                st.markdown(page_tip)
+    st.markdown(banner_html, unsafe_allow_html=True)
 
 
-def render_hero_header(title: str, subtitle: str) -> None:
-    """Render the branded gradient header banner with embedded SVG emblem."""
+def render_section_header(title: str, kind: str = "chart", tooltip: str = "") -> None:
+    clean_title = re.sub(r"^[^\w\s]+\s*", "", title or "").strip()
+    tip = tooltip or f"Section: {clean_title}"
+    if kind == "table":
+        svg = """
+        <svg viewBox="0 0 28 28" class="sec-anim-icon">
+          <rect x="3" y="4" width="22" height="20" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+          <line x1="3" y1="10" x2="25" y2="10" stroke="#0284c7" stroke-width="1.8"/>
+          <line class="sec-scan" x1="7" y1="15" x2="21" y2="15" stroke="#0d9488" stroke-width="2" stroke-linecap="round"/>
+          <line class="sec-scan-delay" x1="7" y1="19.5" x2="17" y2="19.5" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
+        </svg>"""
+    elif kind == "registry":
+        svg = """
+        <svg viewBox="0 0 28 28" class="sec-anim-icon">
+          <rect x="4" y="6" width="20" height="16" rx="4" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.8"/>
+          <polyline class="sec-pulse" points="8,14 12,17 20,10" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>"""
+    else:
+        svg = """
+        <svg viewBox="0 0 28 28" class="sec-anim-icon">
+          <rect x="3" y="4" width="22" height="20" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+          <polyline class="sec-pulse" points="6,18 11,13 15,16 22,9" fill="none" stroke="#0d9488" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>"""
     st.markdown(
         f"""
-        <div class="hero-banner">
-            <div style="display:flex; align-items:center; gap:16px;">
-                <div>{BRAND_SVG_LOGO}</div>
-                <div>
-                    <h1>{title}</h1>
-                    <p>{subtitle}</p>
-                </div>
-            </div>
+        <div class="sec-header-row">
+          <span class="sec-icon-box" data-tip="{html.escape(tip)}">{svg}</span>
+          <h3 class="sec-header-text">{html.escape(clean_title)}</h3>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+
+def render_styled_table(
+    df: pd.DataFrame,
+    center_all: bool = True,
+    badge_cols: Optional[List[str]] = None,
+    highlight_positive_cols: Optional[List[str]] = None,
+) -> None:
+    if df is None or df.empty:
+        st.info("No records available to display.")
+        return
+
+    clean_df = df.dropna(how="all").copy()
+    clean_df = clean_df.loc[:, ~clean_df.columns.astype(str).str.startswith("Unnamed")]
+    badge_set = set(badge_cols or ["Sleep_Window_Active", "Status", "Severity", "Verdict", "Pass"])
+    pos_set = set(highlight_positive_cols or ["Saved_kWh", "Saved_Cost_EGP", "Saved_CO2_kg"])
+
+    align_cls = "tbl-center" if center_all else ""
+    headers_html = "".join(f'<th class="{align_cls}">{html.escape(str(col))}</th>' for col in clean_df.columns)
+
+    rows_html: List[str] = []
+    for _, row in clean_df.iterrows():
+        cells: List[str] = []
+        for col in clean_df.columns:
+            val = row[col]
+            if pd.isna(val):
+                cell_str = "—"
+            elif isinstance(val, (float, np.floating)):
+                cell_str = f"{val:.4f}".rstrip("0").rstrip(".") if val != 0 else "0"
+            else:
+                cell_str = str(val)
+
+            esc_val = html.escape(cell_str)
+            if col in badge_set:
+                upper = cell_str.strip().upper()
+                if upper in {"YES", "PASS", "PASSED", "OK", "NORMAL", "ACTIVE"}:
+                    inner = f'<span class="tbl-pill tbl-pill-yes">{esc_val}</span>'
+                elif upper in {"NO", "OFF", "INACTIVE"}:
+                    inner = f'<span class="tbl-pill tbl-pill-no">{esc_val}</span>'
+                else:
+                    inner = f'<span class="tbl-pill tbl-pill-warn">{esc_val}</span>'
+            elif col in pos_set:
+                try:
+                    num_v = float(val)
+                    if num_v > 0:
+                        inner = f'<span class="tbl-pos-val">+{esc_val}</span>'
+                    else:
+                        inner = f'<span class="tbl-zero-val">{esc_val}</span>'
+                except Exception:
+                    inner = esc_val
+            else:
+                inner = esc_val
+
+            cells.append(f'<td class="{align_cls}">{inner}</td>')
+        rows_html.append(f"<tr>{''.join(cells)}</tr>")
+
+    table_html = f"""
+    <div class="custom-tbl-wrap">
+      <table class="custom-pro-tbl">
+        <thead><tr>{headers_html}</tr></thead>
+        <tbody>{''.join(rows_html)}</tbody>
+      </table>
+    </div>
+    """
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def _enhance_plotly_figure(fig: go.Figure) -> go.Figure:
+    fig.update_layout(
+        template="plotly_white",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(255,255,255,0.65)",
+        font=dict(family="Segoe UI, Inter, sans-serif", color="#0f172a", size=12.5),
+        margin=dict(t=95, b=68, l=65, r=36),
+        hoverlabel=dict(
+            bgcolor="#0f172a",
+            font_size=12.5,
+            font_family="Segoe UI, Inter, sans-serif",
+            font_color="#ffffff",
+            bordercolor="#38bdf8",
+        ),
+    )
+
+    if fig.layout.title and fig.layout.title.text:
+        fig.update_layout(
+            title=dict(
+                text=fig.layout.title.text,
+                y=0.96,
+                x=0.01,
+                xanchor="left",
+                yanchor="top",
+                font=dict(size=16, color="#0f172a"),
+            )
+        )
+
+    if fig.layout.legend and fig.layout.legend.orientation == "h":
+        fig.update_layout(
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=1.03,
+                xanchor="right",
+                x=1.0,
+                bgcolor="rgba(255,255,255,0.8)",
+            )
+        )
+
+    fig.update_xaxes(
+        showspikes=True,
+        spikemode="across",
+        spikesnap="cursor",
+        spikecolor="#0284c7",
+        spikethickness=1.2,
+        spikedash="dot",
+    )
+    return fig
+
+
+def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
+    fig = _enhance_plotly_figure(fig)
+    fig_dict = fig.to_plotly_json()
+    traces = fig_dict.get("data", [])
+
+    trace_types = {t.get("type", "scatter") for t in traces}
+    has_line = any(
+        t.get("type", "scatter") in {"scatter", "scattergl"}
+        and "lines" in str(t.get("mode", "lines"))
+        and len(t.get("x", [])) >= 3
+        for t in traces
+    )
+    has_bar = "bar" in trace_types
+    has_scatter_only = any(
+        t.get("type", "scatter") in {"scatter", "scattergl"}
+        and str(t.get("mode", "")) == "markers"
+        and len(t.get("x", [])) >= 15
+        for t in traces
+    )
+
+    chart_mode = "static"
+    if has_bar and len(traces) <= 3:
+        chart_mode = "bar_seq"
+    elif has_line and len(traces) <= 6:
+        chart_mode = "wave_seq"
+    elif has_scatter_only and len(traces) <= 6:
+        chart_mode = "scatter_seq"
+
+    div_id = f"plt_{abs(hash(str(key) + str(len(traces)))) % 10**9}"
+    fig_json = json.dumps(fig_dict, default=str)
+
+    html_code = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8"/>
+      <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+      <style>
+        html, body {{
+          margin: 0;
+          padding: 0;
+          background: transparent;
+          font-family: "Segoe UI", Inter, sans-serif;
+          overflow: hidden;
+        }}
+        #{div_id} {{
+          width: 100%;
+          height: 460px;
+        }}
+        .modebar-btn {{
+          transition: transform 0.2s ease !important;
+        }}
+        .modebar-btn:hover {{
+          transform: scale(1.22) !important;
+        }}
+      </style>
+    </head>
+    <body>
+      <div id="{div_id}"></div>
+      <script>
+        (function() {{
+          const rawFig = {fig_json};
+          const mode = "{chart_mode}";
+          const gd = document.getElementById("{div_id}");
+          const fullData = JSON.parse(JSON.stringify(rawFig.data || []));
+          const layout = Object.assign({{}}, rawFig.layout || {{}}, {{ autosize: true, height: 455 }});
+          const config = {{
+            responsive: true,
+            displaylogo: false,
+            modeBarButtonsToRemove: ["lasso2d", "select2d"]
+          }};
+
+          function attachAxisHoverHighlight() {{
+            gd.on("plotly_hover", function(evt) {{
+              if (!evt || !evt.points || !evt.points.length) return;
+              const pt = evt.points[0];
+              const xVal = String(pt.x);
+              const ticks = gd.querySelectorAll(".xtick text");
+              ticks.forEach(t => {{
+                if (t.textContent.trim() === xVal.trim()) {{
+                  t.style.transition = "all 0.2s ease";
+                  t.style.fill = "#0284c7";
+                  t.style.fontWeight = "800";
+                  t.style.fontSize = "14.5px";
+                }} else {{
+                  t.style.fill = "#64748b";
+                  t.style.fontWeight = "400";
+                  t.style.fontSize = "11.5px";
+                }}
+              }});
+            }});
+            gd.on("plotly_unhover", function() {{
+              const ticks = gd.querySelectorAll(".xtick text");
+              ticks.forEach(t => {{
+                t.style.fill = "";
+                t.style.fontWeight = "";
+                t.style.fontSize = "";
+              }});
+            }});
+          }}
+
+          if (mode === "wave_seq") {{
+            const initData = fullData.map((tr) => {{
+              const c = Object.assign({{}}, tr);
+              c.x = [];
+              c.y = [];
+              if (c.fill) c._origFill = c.fill;
+              c.fill = "none";
+              c.mode = "lines+markers";
+              const baseColor = (tr.line && tr.line.color) || (tr.marker && tr.marker.color) || "#0284c7";
+              c.marker = Object.assign({{}}, tr.marker || {{}}, {{
+                size: 7,
+                color: baseColor,
+                line: {{ color: "#ffffff", width: 1.5 }}
+              }});
+              return c;
+            }});
+            const leadDot = {{
+              x: [],
+              y: [],
+              mode: "markers",
+              showlegend: false,
+              hoverinfo: "skip",
+              marker: {{
+                size: 13,
+                color: "#f59e0b",
+                line: {{ color: "#ffffff", width: 2.5 }}
+              }}
+            }};
+            layout.showlegend = false;
+            Plotly.newPlot(gd, initData.concat([leadDot]), layout, config).then(() => {{
+              attachAxisHoverHighlight();
+              let wIdx = 0;
+              let pIdx = 0;
+              let sub = 0;
+              const subSteps = 3;
+              const leadIdx = fullData.length;
+
+              function stepWave() {{
+                if (wIdx >= fullData.length) {{
+                  const restore = fullData.map(tr => ({{
+                    x: [tr.x],
+                    y: [tr.y],
+                    fill: tr.fill || "none"
+                  }}));
+                  fullData.forEach((tr, idx) => {{
+                    Plotly.restyle(gd, {{
+                      x: [tr.x],
+                      y: [tr.y],
+                      fill: tr.fill || "none",
+                      mode: tr.mode || "lines+markers"
+                    }}, [idx]);
+                  }});
+                  Plotly.restyle(gd, {{ x: [[]], y: [[]] }}, [leadIdx]);
+                  Plotly.relayout(gd, {{ showlegend: true }});
+                  return;
+                }}
+
+                const tr = fullData[wIdx];
+                const xs = tr.x || [];
+                const ys = tr.y || [];
+                if (xs.length === 0) {{
+                  wIdx++;
+                  pIdx = 0;
+                  requestAnimationFrame(stepWave);
+                  return;
+                }}
+
+                if (pIdx === 0 && sub === 0) {{
+                  Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]] }}, [wIdx]);
+                  Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]] }}, [leadIdx]);
+                  pIdx = 1;
+                  setTimeout(stepWave, 28);
+                  return;
+                }}
+
+                if (pIdx < xs.length) {{
+                  sub++;
+                  const frac = sub / subSteps;
+                  const prevY = Number(ys[pIdx - 1]);
+                  const nextY = Number(ys[pIdx]);
+                  const interpY = isNaN(prevY) || isNaN(nextY) ? ys[pIdx] : prevY + (nextY - prevY) * frac;
+                  const curX = xs.slice(0, pIdx).concat([xs[pIdx]]);
+                  const curY = ys.slice(0, pIdx).concat([interpY]);
+
+                  Plotly.restyle(gd, {{ x: [curX], y: [curY] }}, [wIdx]);
+                  Plotly.restyle(gd, {{ x: [[xs[pIdx]]], y: [[interpY]] }}, [leadIdx]);
+
+                  if (sub >= subSteps) {{
+                    sub = 0;
+                    pIdx++;
+                  }}
+                  setTimeout(stepWave, 16);
+                }} else {{
+                  wIdx++;
+                  pIdx = 0;
+                  sub = 0;
+                  setTimeout(stepWave, 45);
+                }}
+              }}
+              setTimeout(stepWave, 120);
+            }});
+          }} else if (mode === "bar_seq") {{
+            const initBars = fullData.map(tr => {{
+              const c = Object.assign({{}}, tr);
+              const ys = tr.y || [];
+              c.y = ys.map(() => 0);
+              c.text = ys.map(() => "");
+              c.textposition = "outside";
+              return c;
+            }});
+            Plotly.newPlot(gd, initBars, layout, config).then(() => {{
+              const tr0 = fullData[0];
+              const totalBars = (tr0.x || []).length;
+              let bIdx = 0;
+              let step = 0;
+              const stepsPerBar = 10;
+
+              function animateBars() {{
+                if (bIdx >= totalBars) return;
+                step++;
+                const ratio = Math.min(1, step / stepsPerBar);
+                const ease = 1 - Math.pow(1 - ratio, 3);
+
+                fullData.forEach((tr, tIdx) => {{
+                  const ys = tr.y || [];
+                  const texts = tr.text || ys.map(v => Number(v).toFixed(2));
+                  const curY = ys.map((val, i) => {{
+                    if (i < bIdx) return val;
+                    if (i === bIdx) return Number(val) * ease;
+                    return 0;
+                  }});
+                  const curTxt = ys.map((_, i) => {{
+                    if (i < bIdx) return texts[i];
+                    if (i === bIdx && ratio >= 1) return texts[i];
+                    return "";
+                  }});
+                  Plotly.restyle(gd, {{ y: [curY], text: [curTxt] }}, [tIdx]);
+                }});
+
+                if (step >= stepsPerBar) {{
+                  step = 0;
+                  bIdx++;
+                  setTimeout(animateBars, 60);
+                }} else {{
+                  setTimeout(animateBars, 20);
+                }}
+              }}
+              setTimeout(animateBars, 120);
+            }});
+          }} else if (mode === "scatter_seq") {{
+            const sortedTraces = fullData.map(tr => {{
+              const pairs = (tr.x || []).map((xv, i) => ({{ x: xv, y: tr.y[i] }}));
+              pairs.sort((a, b) => Number(a.x) - Number(b.x));
+              return {{
+                orig: tr,
+                xs: pairs.map(p => p.x),
+                ys: pairs.map(p => p.y)
+              }};
+            }});
+            const initScatter = sortedTraces.map(stItem => {{
+              const c = Object.assign({{}}, stItem.orig);
+              c.x = [];
+              c.y = [];
+              return c;
+            }});
+            layout.showlegend = false;
+            Plotly.newPlot(gd, initScatter, layout, config).then(() => {{
+              let pct = 0;
+              function stepScatter() {{
+                pct += 0.05;
+                const done = pct >= 1;
+                const frac = Math.min(1, pct);
+                sortedTraces.forEach((stItem, idx) => {{
+                  const count = Math.floor(stItem.xs.length * frac);
+                  Plotly.restyle(gd, {{
+                    x: [stItem.xs.slice(0, count)],
+                    y: [stItem.ys.slice(0, count)]
+                  }}, [idx]);
+                }});
+                if (!done) {{
+                  setTimeout(stepScatter, 24);
+                }} else {{
+                  Plotly.relayout(gd, {{ showlegend: true }});
+                }}
+              }}
+              setTimeout(stepScatter, 120);
+            }});
+          }} else {{
+            Plotly.newPlot(gd, fullData, layout, config).then(() => {{
+              attachAxisHoverHighlight();
+            }});
+          }}
+        }})();
+      </script>
+    </body>
+    </html>
+    """
+    components.html(html_code, height=470, scrolling=False)
+
+
+def _install_global_patches() -> None:
+    global _PATCHED
+    if _PATCHED:
+        return
+    _PATCHED = True
+
+    orig_plotly_chart = st.plotly_chart
+    orig_dataframe = st.dataframe
+    orig_table = st.table
+    orig_title = st.title
+    orig_header = st.header
+    orig_subheader = st.subheader
+
+    def patched_plotly_chart(figure_or_data: Any, *args: Any, **kwargs: Any) -> Any:
+        if isinstance(figure_or_data, go.Figure):
+            _render_animated_plotly(figure_or_data, key=kwargs.get("key"))
+            return None
+        return orig_plotly_chart(figure_or_data, *args, **kwargs)
+
+    def patched_dataframe(data: Any = None, *args: Any, **kwargs: Any) -> Any:
+        if isinstance(data, pd.DataFrame) and len(data) <= 60:
+            render_styled_table(data)
+            return None
+        kwargs.setdefault("hide_index", True)
+        kwargs.setdefault("use_container_width", True)
+        return orig_dataframe(data, *args, **kwargs)
+
+    def patched_table(data: Any = None) -> Any:
+        if isinstance(data, pd.DataFrame):
+            render_styled_table(data)
+            return None
+        return orig_table(data)
+
+    def patched_title(body: str, *args: Any, **kwargs: Any) -> Any:
+        render_hero_banner(str(body))
+        return None
+
+    def patched_header(body: str, *args: Any, **kwargs: Any) -> Any:
+        render_section_header(str(body), kind="chart")
+        return None
+
+    def patched_subheader(body: str, *args: Any, **kwargs: Any) -> Any:
+        txt = str(body)
+        kind = "registry" if "registry" in txt.lower() else ("table" if "table" in txt.lower() or "directory" in txt.lower() else "chart")
+        render_section_header(txt, kind=kind)
+        return None
+
+    st.plotly_chart = patched_plotly_chart
+    st.dataframe = patched_dataframe
+    st.table = patched_table
+    st.title = patched_title
+    st.header = patched_header
+    st.subheader = patched_subheader
+
+
+def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> None:
+    _install_global_patches()
+
+    try:
+        st.logo(_build_logo_data_uri(), size="large")
+    except Exception:
+        pass
+
+    st.markdown(
+        """
+        <style>
+        /* Hide Streamlit default deploy/manage chrome and 3-dot menu */
+        [data-testid="stToolbarActions"],
+        [data-testid="stMainMenu"],
+        [data-testid="stAppDeployButton"],
+        [data-testid="stStatusWidget"],
+        footer {
+            visibility: hidden !important;
+            display: none !important;
+        }
+
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+        }
+
+        /* Rename "app" in sidebar navigation to "Home Overview" */
+        [data-testid="stSidebarNav"] ul li:first-child a span {
+            visibility: hidden;
+            position: relative;
+        }
+        [data-testid="stSidebarNav"] ul li:first-child a span::after {
+            content: "Home Overview";
+            visibility: visible;
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-weight: 700;
+        }
+
+        /* Sidebar navigation hover: gentle slide right + subtle zoom */
+        [data-testid="stSidebarNav"] ul li a {
+            border-radius: 10px !important;
+            margin: 3px 8px !important;
+            padding: 8px 12px !important;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 0.24s ease,
+                        box-shadow 0.24s ease,
+                        border-left 0.2s ease !important;
+            border-left: 3px solid transparent;
+        }
+        [data-testid="stSidebarNav"] ul li a:hover {
+            transform: translateX(6px) scale(1.015) !important;
+            background-color: rgba(2, 132, 199, 0.12) !important;
+            border-left: 3px solid #0284c7 !important;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.12) !important;
+        }
+
+        /* Unified Hero Banner with Transparent Animated Background */
+        .green-hero-banner {
+            position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            padding: 32px 34px;
+            margin-bottom: 24px;
+            background: linear-gradient(125deg, #061826 0%, #064e56 48%, #0284c7 100%);
+            box-shadow: 0 14px 32px rgba(6, 78, 86, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .hero-bg-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .green-hero-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+        .green-hero-icon-wrap {
+            width: 68px;
+            height: 68px;
+            flex-shrink: 0;
+            transition: transform 0.28s ease;
+        }
+        .green-hero-icon-wrap:hover {
+            transform: scale(1.1);
+        }
+        .hero-anim-svg {
+            width: 100%;
+            height: 100%;
+        }
+        .green-hero-title {
+            color: #ffffff;
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1.25;
+            letter-spacing: -0.01em;
+        }
+        .green-hero-sub {
+            color: rgba(224, 242, 254, 0.92);
+            font-size: 0.98rem;
+            font-weight: 500;
+            margin-top: 8px;
+            line-height: 1.45;
+        }
+
+        /* Keyframes for Icons & Background Animations */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.45; transform: scale(0.97); }
+            50% { opacity: 1; transform: scale(1.04); }
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        @keyframes radarExpand {
+            0% { transform: scale(0.85); opacity: 0.85; }
+            100% { transform: scale(1.32); opacity: 0.1; }
+        }
+        @keyframes spinSlow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes scaleTilt {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+        @keyframes uploadBounce {
+            0%, 100% { transform: translateY(2px); }
+            50% { transform: translateY(-4px); }
+        }
+        .anim-wave-inner, .anim-node, .anim-bolt, .anim-charge {
+            animation: pulseGlow 2.2s infinite ease-in-out;
+            transform-origin: center;
+        }
+        .anim-wave-outer, .anim-node-delay, .anim-star-delay {
+            animation: pulseGlow 2.2s infinite ease-in-out 0.7s;
+            transform-origin: center;
+        }
+        .anim-radar-ring, .bg-radar-1 {
+            animation: radarExpand 2.8s infinite ease-out;
+            transform-origin: center;
+        }
+        .bg-radar-2 {
+            animation: radarExpand 2.8s infinite ease-out 0.9s;
+            transform-origin: center;
+        }
+        .bg-radar-3 {
+            animation: radarExpand 2.8s infinite ease-out 1.8s;
+            transform-origin: center;
+        }
+        .bg-float-1 { animation: floatSlow 3.6s infinite ease-in-out; }
+        .bg-float-2 { animation: floatSlow 3.6s infinite ease-in-out 0.8s; }
+        .bg-float-3 { animation: floatSlow 3.6s infinite ease-in-out 1.6s; }
+        .anim-spin-slow {
+            animation: spinSlow 7s linear infinite;
+            transform-origin: 32px 32px;
+        }
+        .anim-scale-beam {
+            animation: scaleTilt 3s ease-in-out infinite;
+            transform-origin: 32px 24px;
+        }
+        .anim-upload-arrow {
+            animation: uploadBounce 1.8s ease-in-out infinite;
+        }
+        .anim-bar-1 { animation: pulseGlow 2s infinite ease-in-out; }
+        .anim-bar-2 { animation: pulseGlow 2s infinite ease-in-out 0.4s; }
+        .anim-bar-3 { animation: pulseGlow 2s infinite ease-in-out 0.8s; }
+
+        /* Section Headers with Animated Icons + Tooltips */
+        .sec-header-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 54px;
+            margin: 14px 0 10px 0;
+        }
+        .sec-header-text {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 1.32rem !important;
+            font-weight: 800 !important;
+            color: #0f172a !important;
+            line-height: 1.25 !important;
+        }
+        .sec-icon-box {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .sec-icon-box:hover {
+            transform: scale(1.18);
+        }
+        .sec-icon-box::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: -34px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.92);
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s ease;
+            z-index: 9999;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.25);
+        }
+        .sec-icon-box:hover::after {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+        .sec-anim-icon {
+            width: 32px;
+            height: 32px;
+        }
+        .sec-pulse { animation: pulseGlow 2.2s infinite ease-in-out; }
+        .sec-scan { animation: floatSlow 2.4s infinite ease-in-out; }
+        .sec-scan-delay { animation: floatSlow 2.4s infinite ease-in-out 0.6s; }
+
+        /* Anchor Link Icon Hover Scale + Caption */
+        [data-testid="stHeaderActionElements"] a {
+            position: relative !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            transition: transform 0.22s ease !important;
+        }
+        [data-testid="stHeaderActionElements"] a:hover {
+            transform: scale(1.22) !important;
+        }
+        [data-testid="stHeaderActionElements"] a::after {
+            content: "Copy section link";
+            position: absolute;
+            top: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 9999;
+        }
+        [data-testid="stHeaderActionElements"] a:hover::after {
+            opacity: 1;
+        }
+
+        /* Equal-Height KPI Cards with Scale Hover */
+        [data-testid="stHorizontalBlock"] {
+            align-items: stretch !important;
+        }
+        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        [data-testid="stMetric"] {
+            background: linear-gradient(180deg, #ffffff 0%, #f8fcff 100%) !important;
+            border: 1px solid #cbd5e1 !important;
+            border-left: 5px solid #0d9488 !important;
+            border-radius: 14px !important;
+            padding: 18px 20px !important;
+            min-height: 146px !important;
+            height: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+            transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.26s ease,
+                        border-color 0.26s ease !important;
+        }
+        [data-testid="stMetric"]:hover {
+            transform: translateY(-4px) scale(1.03) !important;
+            box-shadow: 0 14px 28px rgba(2, 132, 199, 0.16) !important;
+            border-color: #0284c7 !important;
+        }
+
+        /* Custom Full-Width Centered Interactive Tables */
+        .custom-tbl-wrap {
+            width: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+            background: #ffffff;
+            margin-bottom: 18px;
+        }
+        .custom-pro-tbl {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+            font-size: 0.9rem;
+        }
+        .custom-pro-tbl thead tr {
+            background: linear-gradient(90deg, #061826 0%, #065f63 55%, #0284c7 100%);
+            color: #ffffff;
+        }
+        .custom-pro-tbl th {
+            padding: 13px 14px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            border-bottom: 2px solid #0284c7;
+            white-space: normal;
+            word-break: break-word;
+        }
+        .custom-pro-tbl td {
+            padding: 11px 14px;
+            color: #0f172a;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.45;
+            transition: background-color 0.18s ease, transform 0.18s ease;
+        }
+        .tbl-center {
+            text-align: center !important;
+        }
+        .custom-pro-tbl tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        .custom-pro-tbl tbody tr:hover {
+            background-color: #e0f2fe !important;
+        }
+        .custom-pro-tbl tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .tbl-pill {
+            display: inline-block;
+            padding: 3px 11px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .tbl-pill-yes {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+        }
+        .tbl-pill-no {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+        .tbl-pill-warn {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fcd34d;
+        }
+        .tbl-pos-val {
+            color: #059669;
+            font-weight: 700;
+        }
+        .tbl-zero-val {
+            color: #64748b;
+        }
+
+        /* Number Input Plus (Red Hover + Scale) & Minus (Green Hover + Scale) */
+        [data-testid="stNumberInput"] button {
+            border-radius: 8px !important;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 0.2s ease,
+                        color 0.2s ease !important;
+        }
+        /* Minus button (first step button) -> Green on hover */
+        [data-testid="stNumberInput"] button:first-of-type:hover {
+            background-color: #16a34a !important;
+            color: #ffffff !important;
+            transform: scale(1.18) !important;
+        }
+        [data-testid="stNumberInput"] button:first-of-type:hover svg {
+            fill: #ffffff !important;
+            stroke: #ffffff !important;
+        }
+        /* Plus button (last step button) -> Red on hover */
+        [data-testid="stNumberInput"] button:last-of-type:hover {
+            background-color: #dc2626 !important;
+            color: #ffffff !important;
+            transform: scale(1.18) !important;
+        }
+        [data-testid="stNumberInput"] button:last-of-type:hover svg {
+            fill: #ffffff !important;
+            stroke: #ffffff !important;
+        }
+
+        /* Currency Selectbox Hover Border Glow */
+        [data-testid="stSelectbox"] > div > div {
+            border-radius: 10px !important;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        [data-testid="stSelectbox"] > div > div:hover {
+            border-color: #0284c7 !important;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Enable Hover-to-Open on Selectbox dropdowns (e.g., Currency Label)
+    components.html(
+        """
+        <script>
+        (function() {
+          const doc = window.parent.document;
+          if (doc.__hoverSelectInstalled) return;
+          doc.__hoverSelectInstalled = true;
+
+          doc.addEventListener("mouseover", function(e) {
+            const box = e.target.closest('[data-testid="stSelectbox"] [data-baseweb="select"]');
+            if (!box) return;
+            const expanded = box.querySelector('[aria-expanded="true"]');
+            if (!expanded) {
+              const trigger = box.querySelector('[role="combobox"]') || box;
+              trigger.click();
+            }
+          }, true);
+        })();
+        </script>
+        """,
+        height=0,
+        width=0,
+    )
+
+    if page_title:
+        render_hero_banner(page_title, page_subtitle)
