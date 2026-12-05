@@ -991,42 +991,24 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
 
         [data-testid="stSidebarNav"],
         [data-testid="stSidebarNav"] ul,
-        [data-testid="stSidebarNav"] li {
-            overflow: visible !important;
-        }
-
-        [data-testid="stSidebarNav"] ul li a span {
-            font-weight: 700 !important;
+        [data-testid="stSidebarNav"] li,
+        [data-testid="stSidebarNav"] a,
+        [data-testid="stSidebarNav"] span {
             overflow: visible !important;
             text-overflow: clip !important;
             white-space: nowrap !important;
+            visibility: visible !important;
+            font-weight: 700 !important;
         }
 
         [data-testid="stSidebarNav"] ul li:first-child a span {
-            visibility: hidden !important;
-            position: relative !important;
-            display: inline-block !important;
-            min-width: 140px !important;
-            overflow: visible !important;
-        }
-        [data-testid="stSidebarNav"] ul li:first-child a span::after {
-            content: "Home Overview";
-            visibility: visible !important;
-            position: relative !important;
-            display: inline-block !important;
-            margin-left: -140px;
             font-weight: 800 !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
-            white-space: nowrap !important;
         }
 
         [data-testid="stSidebarNav"] ul li a {
             border-radius: 10px !important;
             margin: 3px 8px !important;
             padding: 8px 12px !important;
-            font-weight: 700 !important;
-            overflow: visible !important;
             transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
                         background-color 0.24s ease,
                         box-shadow 0.24s ease,
