@@ -33,12 +33,17 @@ CURRENCY_OPTIONS = [
 ]
 
 CURRENCY_SVGS = {
-    "EGP": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.2);flex-shrink:0;"><rect width="30" height="6.67" y="0" fill="#ce1126"/><rect width="30" height="6.67" y="6.67" fill="#ffffff"/><rect width="30" height="6.67" y="13.33" fill="#000000"/><polygon points="15,7.4 13.3,12.4 16.7,12.4" fill="#c09300"/></svg>',
-    "USD": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.2);flex-shrink:0;"><rect width="30" height="20" fill="#b22234"/><rect width="30" height="2.8" y="2.8" fill="#ffffff"/><rect width="30" height="2.8" y="8.5" fill="#ffffff"/><rect width="30" height="2.8" y="14.2" fill="#ffffff"/><rect width="13" height="11" fill="#3c3b6e"/></svg>',
-    "EUR": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.2);flex-shrink:0;"><rect width="30" height="20" fill="#003399"/><circle cx="15" cy="10" r="5.5" fill="none" stroke="#ffcc00" stroke-width="1.8" stroke-dasharray="1.5 1.8"/></svg>',
-    "SAR": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.2);flex-shrink:0;"><rect width="30" height="20" fill="#006c35"/><rect x="7" y="7.5" width="16" height="2.5" rx="1" fill="#ffffff"/><line x1="8" y1="13" x2="22" y2="13" stroke="#ffffff" stroke-width="1.6"/></svg>',
-    "AED": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.2);flex-shrink:0;"><rect width="30" height="6.67" y="0" fill="#00732f"/><rect width="30" height="6.67" y="6.67" fill="#ffffff"/><rect width="30" height="6.67" y="13.33" fill="#000000"/><rect width="7.5" height="20" x="0" y="0" fill="#ff0000"/></svg>',
-    "GBP": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.2);flex-shrink:0;"><rect width="30" height="20" fill="#012169"/><path d="M0,0 L30,20 M30,0 L0,20" stroke="#ffffff" stroke-width="3.2"/><path d="M15,0 V20 M0,10 H30" stroke="#ffffff" stroke-width="5"/><path d="M15,0 V20 M0,10 H30" stroke="#c8102e" stroke-width="3"/></svg>',
+    "EGP": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.22);flex-shrink:0;"><rect width="30" height="6.67" y="0" fill="#ce1126"/><rect width="30" height="6.67" y="6.67" fill="#ffffff"/><rect width="30" height="6.67" y="13.33" fill="#000000"/><polygon points="15,7.4 13.3,12.4 16.7,12.4" fill="#c09300"/></svg>',
+    "USD": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.22);flex-shrink:0;"><rect width="30" height="20" fill="#b22234"/><rect width="30" height="2.8" y="2.8" fill="#ffffff"/><rect width="30" height="2.8" y="8.5" fill="#ffffff"/><rect width="30" height="2.8" y="14.2" fill="#ffffff"/><rect width="13" height="11" fill="#3c3b6e"/></svg>',
+    "EUR": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.22);flex-shrink:0;"><rect width="30" height="20" fill="#003399"/><circle cx="15" cy="10" r="5.5" fill="none" stroke="#ffcc00" stroke-width="1.8" stroke-dasharray="1.5 1.8"/></svg>',
+    "SAR": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.22);flex-shrink:0;"><rect width="30" height="20" fill="#006c35"/><rect x="7" y="7.5" width="16" height="2.5" rx="1" fill="#ffffff"/><line x1="8" y1="13" x2="22" y2="13" stroke="#ffffff" stroke-width="1.6"/></svg>',
+    "AED": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.22);flex-shrink:0;"><rect width="30" height="6.67" y="0" fill="#00732f"/><rect width="30" height="6.67" y="6.67" fill="#ffffff"/><rect width="30" height="6.67" y="13.33" fill="#000000"/><rect width="7.5" height="20" x="0" y="0" fill="#ff0000"/></svg>',
+    "GBP": '<svg width="22" height="15" viewBox="0 0 30 20" style="border-radius:2px;box-shadow:0 0 0 1px rgba(15,23,42,.22);flex-shrink:0;"><rect width="30" height="20" fill="#012169"/><path d="M0,0 L30,20 M30,0 L0,20" stroke="#ffffff" stroke-width="3.2"/><path d="M15,0 V20 M0,10 H30" stroke="#ffffff" stroke-width="5"/><path d="M15,0 V20 M0,10 H30" stroke="#c8102e" stroke-width="3"/></svg>',
+}
+
+CURRENCY_DATA_URIS = {
+    code: "data:image/svg+xml;utf8," + svg.replace("#", "%23").replace('"', "'")
+    for code, svg in CURRENCY_SVGS.items()
 }
 
 
@@ -922,31 +927,25 @@ def _render_hover_currency_picker(label: str, opt_list: List[str], index: int = 
     sel_code = extract_currency_code(selected)
     sel_flag = CURRENCY_SVGS.get(sel_code, "")
 
-    st.markdown(
-        f"""
-        <div class="cur-hover-wrap">
-          <div class="cur-hover-label">{html.escape(str(label))}</div>
-          <div class="cur-hover-box">
-            <div class="cur-hover-selected">
-              {sel_flag}
-              <span>{html.escape(str(selected))}</span>
+    with st.container():
+        st.markdown(
+            f"""
+            <div class="cur-anchor">
+              <div class="cur-hover-label">{html.escape(str(label))}</div>
+              <div class="cur-hover-selected">
+                {sel_flag}
+                <span>{html.escape(str(selected))}</span>
+              </div>
             </div>
-            <div class="cur-hover-menu">
-        """,
-        unsafe_allow_html=True,
-    )
+            """,
+            unsafe_allow_html=True,
+        )
+        for opt in opt_list:
+            code = extract_currency_code(opt)
+            if st.button(str(opt), key=f"{state_key}_btn_{code}", use_container_width=True):
+                st.session_state[state_key] = opt
+                st.rerun()
 
-    for opt in opt_list:
-        code = extract_currency_code(opt)
-        flag_svg = CURRENCY_SVGS.get(code, "")
-        active_cls = "is-active" if opt == selected else ""
-        st.markdown(f'<div class="cur-opt-row {active_cls}">{flag_svg}', unsafe_allow_html=True)
-        if st.button(str(opt), key=f"{state_key}_btn_{opt}", use_container_width=True):
-            st.session_state[state_key] = opt
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
-
-    st.markdown("</div></div></div>", unsafe_allow_html=True)
     return st.session_state[state_key]
 
 
@@ -970,7 +969,12 @@ def _install_global_patches() -> None:
         except Exception:
             return orig_selectbox(label, options, index=index, *args, **kwargs)
 
-        if opt_list and all(isinstance(o, str) and extract_currency_code(o) in CURRENCY_SVGS and len(o.strip()) <= 6 for o in opt_list):
+        is_currency_widget = (
+            "currency" in str(label).lower()
+            and opt_list
+            and all(isinstance(o, str) and extract_currency_code(o) in CURRENCY_SVGS and len(o.strip()) <= 6 for o in opt_list)
+        )
+        if is_currency_widget:
             return _render_hover_currency_picker(
                 label=label,
                 opt_list=opt_list,
@@ -1031,36 +1035,55 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
     except Exception:
         pass
 
-    st.markdown(
+    flag_btn_css = "\n".join(
+        f"""
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"]:nth-of-type({idx + 1}) button::before {{
+            content: "";
+            display: inline-block;
+            width: 22px;
+            height: 15px;
+            margin-right: 10px;
+            border-radius: 2px;
+            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
+            background-image: url("{CURRENCY_DATA_URIS[code]}");
+            background-size: cover;
+            background-position: center;
+            flex-shrink: 0;
+        }}
         """
+        for idx, code in enumerate(["EGP", "USD", "EUR", "SAR", "AED", "GBP"])
+    )
+
+    st.markdown(
+        f"""
         <style>
         [data-testid="stToolbarActions"],
         [data-testid="stMainMenu"],
         [data-testid="stAppDeployButton"],
         [data-testid="stStatusWidget"],
-        footer {
+        footer {{
             visibility: hidden !important;
             display: none !important;
-        }
+        }}
 
-        header[data-testid="stHeader"] {
+        header[data-testid="stHeader"] {{
             background: transparent !important;
-        }
+        }}
 
-        [data-testid="stSidebarNav"] ul li:first-child a span {
+        [data-testid="stSidebarNav"] ul li:first-child a span {{
             visibility: hidden;
             position: relative;
-        }
-        [data-testid="stSidebarNav"] ul li:first-child a span::after {
+        }}
+        [data-testid="stSidebarNav"] ul li:first-child a span::after {{
             content: "Home Overview";
             visibility: visible;
             position: absolute;
             left: 0;
             top: 0;
             font-weight: 700;
-        }
+        }}
 
-        [data-testid="stSidebarNav"] ul li a {
+        [data-testid="stSidebarNav"] ul li a {{
             border-radius: 10px !important;
             margin: 3px 8px !important;
             padding: 8px 12px !important;
@@ -1069,15 +1092,15 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
                         box-shadow 0.24s ease,
                         border-left 0.2s ease !important;
             border-left: 3px solid transparent;
-        }
-        [data-testid="stSidebarNav"] ul li a:hover {
+        }}
+        [data-testid="stSidebarNav"] ul li a:hover {{
             transform: translateX(6px) scale(1.015) !important;
             background-color: rgba(2, 132, 199, 0.12) !important;
             border-left: 3px solid #0284c7 !important;
             box-shadow: 0 4px 12px rgba(2, 132, 199, 0.12) !important;
-        }
+        }}
 
-        .green-hero-banner {
+        .green-hero-banner {{
             position: relative;
             overflow: hidden;
             border-radius: 18px;
@@ -1086,153 +1109,153 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             background: linear-gradient(125deg, #061826 0%, #064e56 48%, #0284c7 100%);
             box-shadow: 0 14px 32px rgba(6, 78, 86, 0.22);
             border: 1px solid rgba(255, 255, 255, 0.14);
-        }
-        .hero-bg-svg {
+        }}
+        .hero-bg-svg {{
             position: absolute;
             inset: 0;
             width: 100%;
             height: 100%;
             pointer-events: none;
             z-index: 1;
-        }
-        .green-hero-content {
+        }}
+        .green-hero-content {{
             position: relative;
             z-index: 2;
             display: flex;
             align-items: center;
             gap: 22px;
-        }
-        .green-hero-icon-wrap {
+        }}
+        .green-hero-icon-wrap {{
             width: 68px;
             height: 68px;
             flex-shrink: 0;
             transition: transform 0.28s ease;
-        }
-        .green-hero-icon-wrap:hover {
+        }}
+        .green-hero-icon-wrap:hover {{
             transform: scale(1.1);
-        }
-        .hero-anim-svg {
+        }}
+        .hero-anim-svg {{
             width: 100%;
             height: 100%;
-        }
-        .green-hero-title {
+        }}
+        .green-hero-title {{
             color: #ffffff;
             font-size: 1.75rem;
             font-weight: 800;
             line-height: 1.25;
             letter-spacing: -0.01em;
-        }
-        .green-hero-sub {
+        }}
+        .green-hero-sub {{
             color: rgba(224, 242, 254, 0.92);
             font-size: 0.98rem;
             font-weight: 500;
             margin-top: 8px;
             line-height: 1.45;
-        }
+        }}
 
-        @keyframes pulseGlow {
-            0%, 100% { opacity: 0.45; transform: scale(0.97); }
-            50% { opacity: 1; transform: scale(1.04); }
-        }
-        @keyframes floatSlow {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-7px); }
-        }
-        @keyframes radarExpand {
-            0% { transform: scale(0.85); opacity: 0.85; }
-            100% { transform: scale(1.32); opacity: 0.1; }
-        }
-        @keyframes spinSlow {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        @keyframes scaleTilt {
-            0%, 100% { transform: rotate(-5deg); }
-            50% { transform: rotate(5deg); }
-        }
-        @keyframes uploadBounce {
-            0%, 100% { transform: translateY(2px); }
-            50% { transform: translateY(-4px); }
-        }
-        .anim-wave-inner, .anim-node, .anim-bolt, .anim-charge {
+        @keyframes pulseGlow {{
+            0%, 100% {{ opacity: 0.45; transform: scale(0.97); }}
+            50% {{ opacity: 1; transform: scale(1.04); }}
+        }}
+        @keyframes floatSlow {{
+            0%, 100% {{ transform: translateY(0px); }}
+            50% {{ transform: translateY(-7px); }}
+        }}
+        @keyframes radarExpand {{
+            0% {{ transform: scale(0.85); opacity: 0.85; }}
+            100% {{ transform: scale(1.32); opacity: 0.1; }}
+        }}
+        @keyframes spinSlow {{
+            0% {{ transform: rotate(0deg); }}
+            100% {{ transform: rotate(360deg); }}
+        }}
+        @keyframes scaleTilt {{
+            0%, 100% {{ transform: rotate(-5deg); }}
+            50% {{ transform: rotate(5deg); }}
+        }}
+        @keyframes uploadBounce {{
+            0%, 100% {{ transform: translateY(2px); }}
+            50% {{ transform: translateY(-4px); }}
+        }}
+        .anim-wave-inner, .anim-node, .anim-bolt, .anim-charge {{
             animation: pulseGlow 2.2s infinite ease-in-out;
             transform-origin: center;
-        }
-        .anim-wave-outer, .anim-node-delay, .anim-star-delay {
+        }}
+        .anim-wave-outer, .anim-node-delay, .anim-star-delay {{
             animation: pulseGlow 2.2s infinite ease-in-out 0.7s;
             transform-origin: center;
-        }
-        .anim-radar-ring, .bg-radar-1 {
+        }}
+        .anim-radar-ring, .bg-radar-1 {{
             animation: radarExpand 2.8s infinite ease-out;
             transform-origin: center;
-        }
-        .bg-radar-2 {
+        }}
+        .bg-radar-2 {{
             animation: radarExpand 2.8s infinite ease-out 0.9s;
             transform-origin: center;
-        }
-        .bg-radar-3 {
+        }}
+        .bg-radar-3 {{
             animation: radarExpand 2.8s infinite ease-out 1.8s;
             transform-origin: center;
-        }
-        .bg-float-1 { animation: floatSlow 3.6s infinite ease-in-out; }
-        .bg-float-2 { animation: floatSlow 3.6s infinite ease-in-out 0.8s; }
-        .bg-float-3 { animation: floatSlow 3.6s infinite ease-in-out 1.6s; }
-        .anim-spin-slow {
+        }}
+        .bg-float-1 {{ animation: floatSlow 3.6s infinite ease-in-out; }}
+        .bg-float-2 {{ animation: floatSlow 3.6s infinite ease-in-out 0.8s; }}
+        .bg-float-3 {{ animation: floatSlow 3.6s infinite ease-in-out 1.6s; }}
+        .anim-spin-slow {{
             animation: spinSlow 7s linear infinite;
             transform-origin: 32px 32px;
-        }
-        .anim-scale-beam {
+        }}
+        .anim-scale-beam {{
             animation: scaleTilt 3s ease-in-out infinite;
             transform-origin: 32px 24px;
-        }
-        .anim-upload-arrow {
+        }}
+        .anim-upload-arrow {{
             animation: uploadBounce 1.8s ease-in-out infinite;
-        }
-        .anim-bar-1 { animation: pulseGlow 2s infinite ease-in-out; }
-        .anim-bar-2 { animation: pulseGlow 2s infinite ease-in-out 0.4s; }
-        .anim-bar-3 { animation: pulseGlow 2s infinite ease-in-out 0.8s; }
+        }}
+        .anim-bar-1 {{ animation: pulseGlow 2s infinite ease-in-out; }}
+        .anim-bar-2 {{ animation: pulseGlow 2s infinite ease-in-out 0.4s; }}
+        .anim-bar-3 {{ animation: pulseGlow 2s infinite ease-in-out 0.8s; }}
 
-        .sec-header-row {
+        .sec-header-row {{
             display: flex;
             align-items: center;
             gap: 12px;
             min-height: 54px;
             margin: 14px 0 10px 0;
-        }
-        .sec-header-text {
+        }}
+        .sec-header-text {{
             margin: 0 !important;
             padding: 0 !important;
             font-size: 1.32rem !important;
             font-weight: 800 !important;
             color: #0f172a !important;
             line-height: 1.25 !important;
-        }
-        .sec-icon-box {
+        }}
+        .sec-icon-box {{
             display: inline-flex;
             align-items: center;
             justify-content: center;
             width: 34px;
             height: 34px;
             flex-shrink: 0;
-        }
-        .sec-anim-icon {
+        }}
+        .sec-anim-icon {{
             width: 30px;
             height: 30px;
-        }
-        .sec-pulse { animation: pulseGlow 2.2s infinite ease-in-out; }
-        .sec-scan { animation: floatSlow 2.4s infinite ease-in-out; }
-        .sec-scan-delay { animation: floatSlow 2.4s infinite ease-in-out 0.6s; }
+        }}
+        .sec-pulse {{ animation: pulseGlow 2.2s infinite ease-in-out; }}
+        .sec-scan {{ animation: floatSlow 2.4s infinite ease-in-out; }}
+        .sec-scan-delay {{ animation: floatSlow 2.4s infinite ease-in-out 0.6s; }}
 
-        [data-testid="stHeaderActionElements"] a {
+        [data-testid="stHeaderActionElements"] a {{
             position: relative !important;
             display: inline-flex !important;
             align-items: center !important;
             transition: transform 0.22s ease !important;
-        }
-        [data-testid="stHeaderActionElements"] a:hover {
+        }}
+        [data-testid="stHeaderActionElements"] a:hover {{
             transform: scale(1.22) !important;
-        }
-        [data-testid="stHeaderActionElements"] a::after {
+        }}
+        [data-testid="stHeaderActionElements"] a::after {{
             content: "Copy section link";
             position: absolute;
             top: 125%;
@@ -1249,19 +1272,19 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             pointer-events: none;
             transition: opacity 0.2s ease;
             z-index: 9999;
-        }
-        [data-testid="stHeaderActionElements"] a:hover::after {
+        }}
+        [data-testid="stHeaderActionElements"] a:hover::after {{
             opacity: 1;
-        }
+        }}
 
-        [data-testid="stHorizontalBlock"] {
+        [data-testid="stHorizontalBlock"] {{
             align-items: stretch !important;
-        }
-        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        }}
+        [data-testid="stHorizontalBlock"] > [data-testid="column"] {{
             display: flex !important;
             flex-direction: column !important;
-        }
-        [data-testid="stMetric"] {
+        }}
+        [data-testid="stMetric"] {{
             background: linear-gradient(180deg, #ffffff 0%, #f8fcff 100%) !important;
             border: 1px solid #cbd5e1 !important;
             border-left: 5px solid #0d9488 !important;
@@ -1276,14 +1299,14 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
                         box-shadow 0.26s ease,
                         border-color 0.26s ease !important;
-        }
-        [data-testid="stMetric"]:hover {
+        }}
+        [data-testid="stMetric"]:hover {{
             transform: translateY(-4px) scale(1.03) !important;
             box-shadow: 0 14px 28px rgba(2, 132, 199, 0.16) !important;
             border-color: #0284c7 !important;
-        }
+        }}
 
-        .custom-tbl-wrap {
+        .custom-tbl-wrap {{
             width: 100%;
             border-radius: 14px;
             overflow: hidden;
@@ -1291,31 +1314,31 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
             background: #ffffff;
             margin-bottom: 18px;
-        }
-        .custom-pro-tbl {
+        }}
+        .custom-pro-tbl {{
             width: 100%;
             border-collapse: collapse;
             table-layout: auto;
             font-size: 0.9rem;
-        }
-        .custom-pro-tbl thead tr {
+        }}
+        .custom-pro-tbl thead tr {{
             background: linear-gradient(90deg, #061826 0%, #065f63 55%, #0284c7 100%);
             color: #ffffff;
-        }
-        .custom-pro-tbl th {
+        }}
+        .custom-pro-tbl th {{
             padding: 13px 14px;
             font-weight: 700;
             letter-spacing: 0.02em;
             border-bottom: 2px solid #0284c7;
             white-space: nowrap;
-        }
-        .custom-pro-tbl td:first-child {
+        }}
+        .custom-pro-tbl td:first-child {{
             white-space: nowrap;
             font-weight: 700;
             color: #065f63;
             width: 30%;
-        }
-        .custom-pro-tbl td {
+        }}
+        .custom-pro-tbl td {{
             padding: 11px 14px;
             color: #0f172a;
             border-bottom: 1px solid #e2e8f0;
@@ -1324,148 +1347,141 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             overflow-wrap: break-word;
             line-height: 1.45;
             transition: background-color 0.18s ease;
-        }
-        .tbl-center {
+        }}
+        .tbl-center {{
             text-align: center !important;
-        }
-        .custom-pro-tbl tbody tr:nth-child(even) {
+        }}
+        .custom-pro-tbl tbody tr:nth-child(even) {{
             background-color: #f8fafc;
-        }
-        .custom-pro-tbl tbody tr:hover {
+        }}
+        .custom-pro-tbl tbody tr:hover {{
             background-color: #e0f2fe !important;
-        }
-        .custom-pro-tbl tbody tr:last-child td {
+        }}
+        .custom-pro-tbl tbody tr:last-child td {{
             border-bottom: none;
-        }
-        .tbl-pill {
+        }}
+        .tbl-pill {{
             display: inline-block;
             padding: 3px 11px;
             border-radius: 999px;
             font-size: 0.78rem;
             font-weight: 700;
-        }
-        .tbl-pill-yes {
+        }}
+        .tbl-pill-yes {{
             background: #dcfce7;
             color: #15803d;
             border: 1px solid #86efac;
-        }
-        .tbl-pill-no {
+        }}
+        .tbl-pill-no {{
             background: #f1f5f9;
             color: #475569;
             border: 1px solid #cbd5e1;
-        }
-        .tbl-pill-warn {
+        }}
+        .tbl-pill-warn {{
             background: #fef3c7;
             color: #b45309;
             border: 1px solid #fcd34d;
-        }
-        .tbl-pos-val {
+        }}
+        .tbl-pos-val {{
             color: #059669;
             font-weight: 700;
-        }
-        .tbl-zero-val {
+        }}
+        .tbl-zero-val {{
             color: #64748b;
-        }
+        }}
 
-        [data-testid="stNumberInput"] button {
+        [data-testid="stNumberInput"] button {{
             border-radius: 8px !important;
             transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
                         background-color 0.2s ease,
                         color 0.2s ease !important;
-        }
-        [data-testid="stNumberInput"] button:first-of-type:hover {
+        }}
+        [data-testid="stNumberInput"] button:first-of-type:hover {{
             background-color: #16a34a !important;
             color: #ffffff !important;
             transform: scale(1.18) !important;
-        }
-        [data-testid="stNumberInput"] button:first-of-type:hover svg {
+        }}
+        [data-testid="stNumberInput"] button:first-of-type:hover svg {{
             fill: #ffffff !important;
             stroke: #ffffff !important;
-        }
-        [data-testid="stNumberInput"] button:last-of-type:hover {
+        }}
+        [data-testid="stNumberInput"] button:last-of-type:hover {{
             background-color: #dc2626 !important;
             color: #ffffff !important;
             transform: scale(1.18) !important;
-        }
-        [data-testid="stNumberInput"] button:last-of-type:hover svg {
+        }}
+        [data-testid="stNumberInput"] button:last-of-type:hover svg {{
             fill: #ffffff !important;
             stroke: #ffffff !important;
-        }
+        }}
 
-        [data-testid="stSelectbox"] svg {
-            display: none !important;
-        }
-        .cur-hover-wrap {
-            margin-bottom: 12px;
-        }
-        .cur-hover-label {
+        .cur-hover-label {{
             font-size: 0.875rem;
             font-weight: 500;
             color: #0f172a;
             margin-bottom: 6px;
-        }
-        .cur-hover-box {
-            position: relative;
-            width: 100%;
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .cur-hover-box:hover {
-            border-color: #0284c7;
-            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.14);
-        }
-        .cur-hover-selected {
+        }}
+        .cur-hover-selected {{
             display: flex;
             align-items: center;
             gap: 10px;
             padding: 9px 14px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
             font-size: 0.95rem;
             font-weight: 600;
             color: #0f172a;
             cursor: pointer;
-        }
-        .cur-hover-menu {
-            max-height: 0;
-            overflow: hidden;
-            opacity: 0;
-            transition: max-height 0.28s ease, opacity 0.22s ease, padding 0.22s ease;
-            border-top: 0 solid #e2e8f0;
-        }
-        .cur-hover-box:hover .cur-hover-menu {
-            max-height: 290px;
-            opacity: 1;
-            padding: 6px;
-            border-top-width: 1px;
-        }
-        .cur-opt-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 2px 6px;
-            border-radius: 8px;
-        }
-        .cur-opt-row:hover {
-            background: #e0f2fe;
-        }
-        .cur-opt-row.is-active {
-            background: #f0fdfa;
-        }
-        .cur-opt-row button {
-            border: none !important;
-            background: transparent !important;
-            box-shadow: none !important;
-            text-align: left !important;
-            justify-content: flex-start !important;
-            padding: 4px 6px !important;
-            min-height: 30px !important;
-            font-weight: 600 !important;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) {{
+            gap: 0 !important;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) > div {{
+            gap: 0 !important;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor):hover .cur-hover-selected {{
+            border-color: #0284c7;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.12);
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"] {{
+            max-height: 0 !important;
+            opacity: 0 !important;
+            overflow: hidden !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            pointer-events: none !important;
+            transition: max-height 0.22s ease, opacity 0.18s ease !important;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor):hover [data-testid="stButton"] {{
+            max-height: 44px !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"] button {{
+            border-radius: 0 !important;
+            border: 1px solid #e2e8f0 !important;
+            border-top: none !important;
+            background: #ffffff !important;
             color: #0f172a !important;
-        }
-        .cur-opt-row button:hover {
+            font-weight: 600 !important;
+            justify-content: flex-start !important;
+            padding: 6px 14px !important;
+            min-height: 36px !important;
+            box-shadow: none !important;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"]:last-of-type button {{
+            border-bottom-left-radius: 10px !important;
+            border-bottom-right-radius: 10px !important;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:has(.cur-anchor) [data-testid="stButton"] button:hover {{
+            background: #e0f2fe !important;
             color: #0284c7 !important;
-        }
+        }}
+        {flag_btn_css}
         </style>
         """,
         unsafe_allow_html=True,
