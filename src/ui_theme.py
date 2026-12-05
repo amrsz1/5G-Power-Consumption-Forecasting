@@ -939,13 +939,15 @@ def _install_global_patches() -> None:
         except Exception:
             return orig_selectbox(label, options, index=index, format_func=format_func, *args, **kwargs)
 
-        has_egp = any(isinstance(o, str) and "EGP" in o.upper() for o in opt_list)
-        if has_egp and format_func is None:
+        is_currency_list = (
+            "currency" in str(label).lower()
+            and opt_list
+            and all(isinstance(o, str) and o.strip().upper() in CURRENCY_FLAG_MAP for o in opt_list)
+        )
+        if is_currency_list and format_func is None:
             def _fmt(o: Any) -> str:
-                s = str(o)
-                if "EGP" in s.upper() and "🇪🇬" not in s:
-                    return f"🇪🇬 {s}"
-                return s
+                code = str(o).strip().upper()
+                return CURRENCY_FLAG_MAP.get(code, str(o))
 
             return orig_selectbox(label, opt_list, index=index, format_func=_fmt, *args, **kwargs)
 
