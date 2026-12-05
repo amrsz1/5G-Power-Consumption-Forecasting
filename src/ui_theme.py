@@ -1232,7 +1232,7 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
     if page_title:
         render_hero_banner(page_title, page_subtitle)
 
-def apply_brand_theme(page_title=None, page_subtitle=""):
+def apply_brand_theme(*args, page_title=None, page_subtitle="", **kwargs):
     apply_theme(page_title=page_title, page_subtitle=page_subtitle)
 
 
