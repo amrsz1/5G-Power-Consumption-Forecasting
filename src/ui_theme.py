@@ -1342,16 +1342,19 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             width: 0 !important;
             height: 0 !important;
         }
-        .currency-svg-flag {
-            display: inline-block;
-            width: 22px;
-            height: 15px;
+        .flag-badge {
+            display: inline-flex;
+            align-items: center;
             margin-right: 8px;
             vertical-align: middle;
+        }
+        .flag-badge svg {
+            display: inline-block !important;
+            visibility: visible !important;
+            width: 22px !important;
+            height: 15px !important;
             border-radius: 2px;
-            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
-            background-size: cover;
-            background-position: center;
+            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.2);
         }
         </style>
         """,
@@ -1362,68 +1365,70 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
         """
         <script>
         (function() {
-          const doc = window.parent.document;
+          const pWin = window.parent;
+          const pDoc = pWin.document;
 
-          const FLAG_SVGS = {
-            EGP: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='6.67' y='0' fill='%23ce1126'/><rect width='30' height='6.67' y='6.67' fill='%23ffffff'/><rect width='30' height='6.67' y='13.33' fill='%23000000'/><polygon points='15,7.6 13.4,12.2 16.6,12.2' fill='%23c09300'/></svg>",
-            USD: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23b22234'/><rect width='30' height='2.8' y='2.8' fill='%23ffffff'/><rect width='30' height='2.8' y='8.5' fill='%23ffffff'/><rect width='30' height='2.8' y='14.2' fill='%23ffffff'/><rect width='13' height='11' fill='%233c3b6e'/></svg>",
-            EUR: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23003399'/><circle cx='15' cy='10' r='5.5' fill='none' stroke='%23ffcc00' stroke-width='1.8' stroke-dasharray='1.5 1.8'/></svg>",
-            SAR: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23006c35'/><rect x='7' y='7.5' width='16' height='2.5' rx='1' fill='%23ffffff'/><line x1='8' y1='13' x2='22' y2='13' stroke='%23ffffff' stroke-width='1.6'/></svg>",
-            AED: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='6.67' y='0' fill='%2300732f'/><rect width='30' height='6.67' y='6.67' fill='%23ffffff'/><rect width='30' height='6.67' y='13.33' fill='%23000000'/><rect width='7.5' height='20' x='0' y='0' fill='%23ff0000'/></svg>",
-            GBP: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23012169'/><path d='M0,0 L30,20 M30,0 L0,20' stroke='%23ffffff' stroke-width='3.2'/><path d='M15,0 V20 M0,10 H30' stroke='%23ffffff' stroke-width='5'/><path d='M15,0 V20 M0,10 H30' stroke='%23c8102e' stroke-width='3'/></svg>"
+          const FLAG_MARKUP = {
+            EGP: '<svg viewBox="0 0 30 20"><rect width="30" height="6.67" y="0" fill="#ce1126"/><rect width="30" height="6.67" y="6.67" fill="#ffffff"/><rect width="30" height="6.67" y="13.33" fill="#000000"/><polygon points="15,7.4 13.3,12.4 16.7,12.4" fill="#c09300"/></svg>',
+            USD: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#b22234"/><rect width="30" height="2.8" y="2.8" fill="#ffffff"/><rect width="30" height="2.8" y="8.5" fill="#ffffff"/><rect width="30" height="2.8" y="14.2" fill="#ffffff"/><rect width="13" height="11" fill="#3c3b6e"/></svg>',
+            EUR: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#003399"/><circle cx="15" cy="10" r="5.5" fill="none" stroke="#ffcc00" stroke-width="1.8" stroke-dasharray="1.5 1.8"/></svg>',
+            SAR: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#006c35"/><rect x="7" y="7.5" width="16" height="2.5" rx="1" fill="#ffffff"/><line x1="8" y1="13" x2="22" y2="13" stroke="#ffffff" stroke-width="1.6"/></svg>',
+            AED: '<svg viewBox="0 0 30 20"><rect width="30" height="6.67" y="0" fill="#00732f"/><rect width="30" height="6.67" y="6.67" fill="#ffffff"/><rect width="30" height="6.67" y="13.33" fill="#000000"/><rect width="7.5" height="20" x="0" y="0" fill="#ff0000"/></svg>',
+            GBP: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#012169"/><path d="M0,0 L30,20 M30,0 L0,20" stroke="#ffffff" stroke-width="3.2"/><path d="M15,0 V20 M0,10 H30" stroke="#ffffff" stroke-width="5"/><path d="M15,0 V20 M0,10 H30" stroke="#c8102e" stroke-width="3"/></svg>'
           };
 
-          function injectCurrencyFlags() {
-            const nodes = doc.querySelectorAll('[data-testid="stSelectbox"] div, [data-baseweb="popover"] li, [role="option"]');
-            nodes.forEach(el => {
-              if (el.children.length > 0 && !el.querySelector('.currency-svg-flag')) return;
-              const raw = (el.textContent || "").trim();
-              const m = raw.match(/^(EGP|USD|EUR|SAR|AED|GBP)\b/);
-              if (!m) return;
-              const code = m[1];
-              const existing = el.querySelector('.currency-svg-flag');
-              if (existing && existing.getAttribute('data-code') === code) return;
-              el.innerHTML = '<span class="currency-svg-flag" data-code="' + code + '" style="background-image:url(\\"' + FLAG_SVGS[code] + '\\")"></span><span>' + raw + '</span>';
+          function applyFlags() {
+            const candidates = pDoc.querySelectorAll('[data-testid="stSelectbox"] div, [data-baseweb="popover"] li, [role="option"]');
+            candidates.forEach(el => {
+              if (el.querySelector('.flag-badge')) return;
+              if (el.children.length > 0) return;
+              const txt = (el.textContent || "").trim();
+              const match = txt.match(/^(EGP|USD|EUR|SAR|AED|GBP)\b/);
+              if (!match) return;
+              const code = match[1];
+              const badge = pDoc.createElement("span");
+              badge.className = "flag-badge";
+              badge.innerHTML = FLAG_MARKUP[code];
+              el.insertBefore(badge, el.firstChild);
             });
           }
 
-          injectCurrencyFlags();
-          if (!doc.__flagObserver) {
-            doc.__flagObserver = new MutationObserver(injectCurrencyFlags);
-            doc.__flagObserver.observe(doc.body, { childList: true, subtree: true, characterData: true });
+          setInterval(applyFlags, 250);
+          applyFlags();
+
+          let lastHoverOpen = 0;
+          function handleHoverOpen(e) {
+            const el = e.target;
+            if (!el || !el.closest) return;
+            const box = el.closest('[data-testid="stSelectbox"] [data-baseweb="select"]');
+            if (!box) return;
+
+            const alreadyOpen = box.querySelector('[aria-expanded="true"]') || pDoc.querySelector('[data-baseweb="popover"] [role="listbox"]');
+            if (alreadyOpen) return;
+
+            const now = Date.now();
+            if (now - lastHoverOpen < 400) return;
+            lastHoverOpen = now;
+
+            const targetBtn = box.querySelector('[role="combobox"]') || box.firstElementChild || box;
+            const opts = { bubbles: true, cancelable: true, view: pWin, button: 0 };
+            targetBtn.dispatchEvent(new pWin.PointerEvent("pointerdown", opts));
+            targetBtn.dispatchEvent(new pWin.MouseEvent("mousedown", opts));
+            targetBtn.dispatchEvent(new pWin.PointerEvent("pointerup", opts));
+            targetBtn.dispatchEvent(new pWin.MouseEvent("mouseup", opts));
+            targetBtn.dispatchEvent(new pWin.MouseEvent("click", opts));
           }
 
-          if (!doc.__hoverSelectV3) {
-            doc.__hoverSelectV3 = true;
-            let lastTriggerTime = 0;
-
-            doc.addEventListener("mousemove", function(e) {
-              const target = e.target;
-              if (!target || !target.closest) return;
-              const selectWrap = target.closest('[data-testid="stSelectbox"] [data-baseweb="select"]');
-              if (!selectWrap) return;
-
-              const isOpen = selectWrap.querySelector('[aria-expanded="true"]') || doc.querySelector('[data-baseweb="popover"] [role="listbox"]');
-              if (isOpen) return;
-
-              const now = Date.now();
-              if (now - lastTriggerTime < 450) return;
-              lastTriggerTime = now;
-
-              const inputEl = selectWrap.querySelector('input');
-              const clickable = selectWrap.querySelector('[role="combobox"]') || selectWrap.firstElementChild || selectWrap;
-
-              if (inputEl) inputEl.focus();
-              clickable.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window.parent, button: 0 }));
-              clickable.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true, view: window.parent, button: 0 }));
-              clickable.click();
-            }, true);
+          if (!pDoc.__selectHoverBound) {
+            pDoc.__selectHoverBound = true;
+            pDoc.addEventListener("mouseover", handleHoverOpen, true);
+            pDoc.addEventListener("mousemove", handleHoverOpen, true);
           }
         })();
         </script>
         """,
-        height=0,
-        width=0,
+        height=1,
+        width=1,
     )
 
     if page_title:
