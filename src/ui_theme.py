@@ -64,7 +64,7 @@ def _to_py(val: Any) -> Any:
 
 
 def _build_logo_data_uri() -> str:
-    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="58" viewBox="0 0 240 58"><defs><linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#071925"/><stop offset="55%" stop-color="#065f63"/><stop offset="100%" stop-color="#0284c7"/></linearGradient><linearGradient id="boltGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect x="2" y="4" width="50" height="50" rx="13" fill="url(#bgGrad)"/><path d="M16 33 A13 13 0 0 1 38 33" fill="none" stroke="#67e8f9" stroke-width="2.4" stroke-linecap="round"/><path d="M11 28 A19 19 0 0 1 43 28" fill="none" stroke="#a5f3fc" stroke-width="2" stroke-linecap="round" opacity="0.8"/><line x1="27" y1="31" x2="27" y2="45" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/><line x1="21" y1="45" x2="33" y2="45" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/><circle cx="27" cy="30" r="3.2" fill="#facc15"/><polygon points="29,12 22,23 27,23 24,32 33,21 28,21" fill="url(#boltGrad)"/><text x="62" y="27" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#0f172a">Green-RAN 5G</text><text x="62" y="44" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0284c7">AI Power Forecasting</text></svg>'
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="285" height="72" viewBox="0 0 285 72"><defs><linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#071925"/><stop offset="55%" stop-color="#065f63"/><stop offset="100%" stop-color="#0284c7"/></linearGradient><linearGradient id="boltGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect x="3" y="5" width="62" height="62" rx="16" fill="url(#bgGrad)"/><path d="M19 41 A16 16 0 0 1 47 41" fill="none" stroke="#67e8f9" stroke-width="2.8" stroke-linecap="round"/><path d="M13 35 A23 23 0 0 1 53 35" fill="none" stroke="#a5f3fc" stroke-width="2.3" stroke-linecap="round" opacity="0.85"/><line x1="33" y1="38" x2="33" y2="56" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/><line x1="25" y1="56" x2="41" y2="56" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/><circle cx="33" cy="37" r="3.8" fill="#facc15"/><polygon points="35.5,14 26.5,28 33,28 29.5,40 40.5,25 34,25" fill="url(#boltGrad)"/><text x="76" y="33" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="19" font-weight="800" fill="#0f172a">Green-RAN 5G</text><text x="76" y="53" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0284c7">AI Power Forecasting</text></svg>'
     b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
     return f"data:image/svg+xml;base64,{b64}"
 
@@ -982,23 +982,51 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             background: transparent !important;
         }
 
+        [data-testid="stSidebarHeader"] img,
+        [data-testid="stSidebarHeader"] svg {
+            min-height: 52px !important;
+            max-height: 68px !important;
+            width: auto !important;
+        }
+
+        [data-testid="stSidebarNav"],
+        [data-testid="stSidebarNav"] ul,
+        [data-testid="stSidebarNav"] li {
+            overflow: visible !important;
+        }
+
+        [data-testid="stSidebarNav"] ul li a span {
+            font-weight: 700 !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            white-space: nowrap !important;
+        }
+
         [data-testid="stSidebarNav"] ul li:first-child a span {
-            visibility: hidden;
-            position: relative;
+            visibility: hidden !important;
+            position: relative !important;
+            display: inline-block !important;
+            min-width: 140px !important;
+            overflow: visible !important;
         }
         [data-testid="stSidebarNav"] ul li:first-child a span::after {
             content: "Home Overview";
-            visibility: visible;
-            position: absolute;
-            left: 0;
-            top: 0;
-            font-weight: 700;
+            visibility: visible !important;
+            position: relative !important;
+            display: inline-block !important;
+            margin-left: -140px;
+            font-weight: 800 !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            white-space: nowrap !important;
         }
 
         [data-testid="stSidebarNav"] ul li a {
             border-radius: 10px !important;
             margin: 3px 8px !important;
             padding: 8px 12px !important;
+            font-weight: 700 !important;
+            overflow: visible !important;
             transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
                         background-color 0.24s ease,
                         box-shadow 0.24s ease,
