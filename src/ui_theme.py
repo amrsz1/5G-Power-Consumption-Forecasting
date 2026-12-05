@@ -336,31 +336,31 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
     div_id = f"plt_{abs(hash(str(key) + str(len(clean_traces)) + str(clean_layout.get('title', '')))) % 10**9}"
     payload_json = json.dumps({"data": clean_traces, "layout": clean_layout}, default=str)
 
-    html_code = f"""<!DOCTYPE html>
+    html_code = """<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8"/>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
-    html, body {{
+    html, body {
       margin: 0;
       padding: 0;
       background: transparent;
       font-family: "Segoe UI", Inter, sans-serif;
       overflow: visible;
-    }}
-    #{div_id} {{
+    }
+    #__DIV_ID__ {
       width: 100%;
       height: 465px;
-    }}
-    .modebar-btn {{
+    }
+    .modebar-btn {
       position: relative !important;
       transition: transform 0.2s ease !important;
-    }}
-    .modebar-btn:hover {{
+    }
+    .modebar-btn:hover {
       transform: scale(1.25) !important;
-    }}
-    .modebar-btn:hover::after {{
+    }
+    .modebar-btn:hover::after {
       content: attr(data-title);
       position: absolute;
       top: 130%;
@@ -375,304 +375,83 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
       z-index: 99999;
       pointer-events: none;
       box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-    }}
-    .smooth-bar-card {{
-      width: 100%;
-      height: 445px;
-      background: rgba(255,255,255,0.85);
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 18px 24px 16px 24px;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }}
-    .sb-title {{
-      font-size: 16px;
-      font-weight: 800;
-      color: #0f172a;
-      margin-bottom: 8px;
-    }}
-    .sb-plot-area {{
-      flex: 1;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-around;
-      gap: 22px;
-      border-left: 2px solid #cbd5e1;
-      border-bottom: 2px solid #94a3b8;
-      padding: 36px 24px 0 24px;
-      position: relative;
-      background-image: linear-gradient(to top, rgba(203,213,225,0.35) 1px, transparent 1px);
-      background-size: 100% 25%;
-    }}
-    .sb-col {{
-      flex: 1;
-      max-width: 115px;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      align-items: center;
-      position: relative;
-    }}
-    .sb-slot {{
-      width: 100%;
-      border: 1.8px dashed #94a3b8;
-      background: rgba(226, 232, 240, 0.25);
-      border-radius: 8px 8px 0 0;
-      position: relative;
-      display: flex;
-      align-items: flex-end;
-      box-sizing: border-box;
-    }}
-    .sb-fill {{
-      width: 100%;
-      height: 0%;
-      border-radius: 6px 6px 0 0;
-      transition: none;
-    }}
-    .sb-val {{
-      position: absolute;
-      top: -26px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 13px;
-      font-weight: 800;
-      color: #0f172a;
-      white-space: nowrap;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }}
-    .sb-labels {{
-      display: flex;
-      justify-content: space-around;
-      gap: 22px;
-      padding: 10px 24px 0 24px;
-    }}
-    .sb-lbl {{
-      flex: 1;
-      max-width: 115px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: #334155;
-      transition: all 0.2s ease;
-    }}
-    .sb-col:hover + .sb-labels .sb-lbl,
-    .sb-lbl.active {{
-      color: #0284c7;
-      transform: scale(1.1);
-    }}
-    .sb-axis-caption {{
-      text-align: center;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #475569;
-      margin-top: 6px;
-    }}
+    }
   </style>
 </head>
 <body>
-  <div id="{div_id}"></div>
+  <div id="__DIV_ID__"></div>
   <script>
-    (function() {{
-      const rawFig = {payload_json};
-      const mode = "{chart_mode}";
-      const gd = document.getElementById("{div_id}");
+    (function() {
+      const rawFig = __PAYLOAD__;
+      const mode = "__MODE__";
+      const gd = document.getElementById("__DIV_ID__");
       const fullData = JSON.parse(JSON.stringify(rawFig.data || []));
-      const layout = Object.assign({{}}, rawFig.layout || {{}}, {{
+      const layout = Object.assign({}, rawFig.layout || {}, {
         autosize: true,
         height: 460,
         colorway: ["#0d9488", "#0284c7", "#f97316", "#8b5cf6", "#ef4444", "#10b981", "#f59e0b", "#ec4899"]
-      }});
-      const config = {{
+      });
+      const config = {
         responsive: true,
         displaylogo: false,
         modeBarButtonsToRemove: ["lasso2d", "select2d"]
-      }};
+      };
 
       let isHovered = false;
       let cycleTimer = null;
 
-      function getMeanValue(arr) {{
+      function getMeanValue(arr) {
         const nums = (arr || []).map(Number).filter(v => !isNaN(v));
         if (!nums.length) return 0;
         return nums.reduce((a, b) => a + b, 0) / nums.length;
-      }}
+      }
 
-      function attachInteractions() {{
-        gd.on("plotly_hover", function(evt) {{
+      function attachInteractions() {
+        gd.on("plotly_hover", function(evt) {
           isHovered = true;
           if (!evt || !evt.points || !evt.points.length) return;
           const pt = evt.points[0];
           const xVal = String(pt.x);
           const ticks = gd.querySelectorAll(".xtick text");
-          ticks.forEach(t => {{
-            if (t.textContent.trim() === xVal.trim()) {{
+          ticks.forEach(t => {
+            if (t.textContent.trim() === xVal.trim()) {
               t.style.transition = "all 0.2s ease";
               t.style.fill = "#0284c7";
               t.style.fontWeight = "800";
               t.style.fontSize = "14.5px";
-            }} else {{
+            } else {
               t.style.fill = "#64748b";
               t.style.fontWeight = "400";
               t.style.fontSize = "11.5px";
-            }}
-          }});
-        }});
-        gd.on("plotly_unhover", function() {{
+            }
+          });
+        });
+        gd.on("plotly_unhover", function() {
           isHovered = false;
           const ticks = gd.querySelectorAll(".xtick text");
-          ticks.forEach(t => {{
+          ticks.forEach(t => {
             t.style.fill = "";
             t.style.fontWeight = "";
             t.style.fontSize = "";
-          }});
-        }});
-      }}
+          });
+        });
+      }
 
-      function scheduleNextLoop(fn, delayMs) {{
+      function scheduleNextLoop(fn, delayMs) {
         clearTimeout(cycleTimer);
-        cycleTimer = setTimeout(() => {{
-          if (isHovered) {{
+        cycleTimer = setTimeout(() => {
+          if (isHovered) {
             scheduleNextLoop(fn, 1500);
-          }} else {{
+          } else {
             fn();
-          }}
-        }}, delayMs);
-      }}
+          }
+        }, delayMs);
+      }
 
-      if (mode === "bar_seq") {{
-        // Flatten all bar items across single or multiple traces
-        const palette = ["#94a3b8", "#0284c7", "#f97316", "#8b5cf6", "#0d9488", "#10b981"];
-        const items = [];
-        fullData.forEach((tr, tIdx) => {{
-          const xs = tr.x || [];
-          const ys = tr.y || [];
-          const texts = tr.text || [];
-          const colors = (tr.marker && Array.isArray(tr.marker.color)) ? tr.marker.color : [];
-          xs.forEach((xVal, i) => {{
-            const yNum = Number(ys[i] || 0);
-            const rawTxt = texts[i] !== undefined && texts[i] !== "" ? String(texts[i]) : yNum.toFixed(2);
-            const barColor = colors[i] || (tr.marker && typeof tr.marker.color === "string" ? tr.marker.color : palette[items.length % palette.length]);
-            items.push({{
-              x: String(xVal),
-              y: isNaN(yNum) ? 0 : yNum,
-              label: rawTxt,
-              color: barColor
-            }});
-          }});
-        }});
-
-        const maxVal = Math.max(...items.map(it => it.y), 1);
-        const titleText = (layout.title && layout.title.text) ? layout.title.text : "";
-        const xAxisTitle = (layout.xaxis && layout.xaxis.title && layout.xaxis.title.text) ? layout.xaxis.title.text : "";
-        const yAxisTitle = (layout.yaxis && layout.yaxis.title && layout.yaxis.title.text) ? layout.yaxis.title.text : "";
-
-        gd.innerHTML = `
-          <div class="smooth-bar-card">
-            <div class="sb-title">${{titleText}} ${{yAxisTitle ? '<span style="font-size:12px;color:#64748b;font-weight:600;">(' + yAxisTitle + ')</span>' : ''}}</div>
-            <div class="sb-plot-area" id="${{div_id}}_plot"></div>
-            <div class="sb-labels" id="${{div_id}}_labels"></div>
-            ${{xAxisTitle ? '<div class="sb-axis-caption">' + xAxisTitle + '</div>' : ''}}
-          </div>
-        `;
-
-        const plotArea = document.getElementById(`${{div_id}}_plot`);
-        const labelsArea = document.getElementById(`${{div_id}}_labels`);
-        const fillEls = [];
-        const valEls = [];
-
-        items.forEach((it, idx) => {{
-          const pctHeight = it.y <= 0 ? 2 : Math.max(6, (it.y / maxVal) * 86);
-          const colDiv = document.createElement("div");
-          colDiv.className = "sb-col";
-
-          const slotDiv = document.createElement("div");
-          slotDiv.className = "sb-slot";
-          slotDiv.style.height = pctHeight + "%";
-
-          const valSpan = document.createElement("div");
-          valSpan.className = "sb-val";
-          valSpan.textContent = it.label;
-
-          const fillDiv = document.createElement("div");
-          fillDiv.className = "sb-fill";
-          fillDiv.style.background = it.color;
-
-          slotDiv.appendChild(valSpan);
-          slotDiv.appendChild(fillDiv);
-          colDiv.appendChild(slotDiv);
-          plotArea.appendChild(colDiv);
-
-          const lblDiv = document.createElement("div");
-          lblDiv.className = "sb-lbl";
-          lblDiv.textContent = it.x;
-          labelsArea.appendChild(lblDiv);
-
-          colDiv.addEventListener("mouseenter", () => {{
-            isHovered = true;
-            lblDiv.classList.add("active");
-          }});
-          colDiv.addEventListener("mouseleave", () => {{
-            isHovered = false;
-            lblDiv.classList.remove("active");
-          }});
-
-          fillEls.push(fillDiv);
-          valEls.push(valSpan);
-        }});
-
-        function runPureCssBarCycle() {{
-          fillEls.forEach(el => {{ el.style.height = "0%"; }});
-          valEls.forEach(el => {{ el.style.opacity = "0"; }});
-
-          let idx = 0;
-          let startTs = null;
-          const durationMs = 1500; // 1.5 full seconds smooth 60fps fill per bar
-
-          function animateFrame(ts) {{
-            if (idx >= items.length) {{
-              scheduleNextLoop(runPureCssBarCycle, 3800);
-              return;
-            }}
-
-            const item = items[idx];
-            if (item.y <= 0) {{
-              fillEls[idx].style.height = "100%";
-              valEls[idx].style.opacity = "1";
-              idx++;
-              startTs = null;
-              setTimeout(() => requestAnimationFrame(animateFrame), 350);
-              return;
-            }}
-
-            if (!startTs) startTs = ts;
-            const elapsed = ts - startTs;
-            const progress = Math.min(1, elapsed / durationMs);
-
-            fillEls[idx].style.height = (progress * 100).toFixed(2) + "%";
-
-            if (progress >= 1) {{
-              valEls[idx].style.opacity = "1";
-              idx++;
-              startTs = null;
-              setTimeout(() => requestAnimationFrame(animateFrame), 400);
-            }} else {{
-              requestAnimationFrame(animateFrame);
-            }}
-          }}
-
-          setTimeout(() => requestAnimationFrame(animateFrame), 250);
-        }}
-
-        runPureCssBarCycle();
-      }} else if (mode === "wave_seq") {{
+      if (mode === "wave_seq") {
         const palette = ["#0d9488", "#0284c7", "#f97316", "#8b5cf6", "#ef4444", "#10b981"];
-        const initData = fullData.map((tr, i) => {{
-          const c = Object.assign({{}}, tr);
+        const initData = fullData.map((tr, i) => {
+          const c = Object.assign({}, tr);
           const xs = tr.x || [];
           c.x = [];
           c.y = [];
@@ -680,83 +459,83 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           const isLong = xs.length > 80;
           c.mode = isLong ? "lines" : "lines+markers";
           const baseColor = (tr.line && tr.line.color) || (tr.marker && tr.marker.color) || palette[i % palette.length];
-          c.line = Object.assign({{}}, tr.line || {{}}, {{ color: baseColor, width: isLong ? 2.2 : 2.8 }});
-          if (!isLong) {{
-            c.marker = Object.assign({{}}, tr.marker || {{}}, {{
+          c.line = Object.assign({}, tr.line || {}, { color: baseColor, width: isLong ? 2.2 : 2.8 });
+          if (!isLong) {
+            c.marker = Object.assign({}, tr.marker || {}, {
               size: 7.5,
               color: baseColor,
-              line: {{ color: "#ffffff", width: 1.5 }}
-            }});
-          }}
+              line: { color: "#ffffff", width: 1.5 }
+            });
+          }
           return c;
-        }});
-        const leadDot = {{
+        });
+        const leadDot = {
           x: [],
           y: [],
           mode: "markers",
           showlegend: false,
           hoverinfo: "skip",
-          marker: {{
+          marker: {
             size: 13,
             color: "#0d9488",
-            line: {{ color: "#ffffff", width: 2.5 }}
-          }}
-        }};
+            line: { color: "#ffffff", width: 2.5 }
+          }
+        };
 
-        Plotly.newPlot(gd, initData.concat([leadDot]), layout, config).then(() => {{
+        Plotly.newPlot(gd, initData.concat([leadDot]), layout, config).then(() => {
           attachInteractions();
           const leadIdx = fullData.length;
 
-          function runWaveCycle() {{
-            fullData.forEach((_, idx) => {{
-              Plotly.restyle(gd, {{ x: [[]], y: [[]], fill: "none" }}, [idx]);
-            }});
-            Plotly.restyle(gd, {{ x: [[]], y: [[]] }}, [leadIdx]);
+          function runWaveCycle() {
+            fullData.forEach((_, idx) => {
+              Plotly.restyle(gd, { x: [[]], y: [[]], fill: "none" }, [idx]);
+            });
+            Plotly.restyle(gd, { x: [[]], y: [[]] }, [leadIdx]);
 
             let wIdx = 0;
             let pIdx = 0;
             let sub = 0;
 
-            function stepWave() {{
-              if (wIdx >= fullData.length) {{
-                fullData.forEach((tr, idx) => {{
+            function stepWave() {
+              if (wIdx >= fullData.length) {
+                fullData.forEach((tr, idx) => {
                   const isLong = (tr.x || []).length > 80;
-                  Plotly.restyle(gd, {{
+                  Plotly.restyle(gd, {
                     x: [tr.x],
                     y: [tr.y],
                     fill: tr.fill || "none",
                     mode: isLong ? "lines" : (tr.mode || "lines+markers")
-                  }}, [idx]);
-                }});
-                Plotly.restyle(gd, {{ x: [[]], y: [[]] }}, [leadIdx]);
+                  }, [idx]);
+                });
+                Plotly.restyle(gd, { x: [[]], y: [[]] }, [leadIdx]);
                 scheduleNextLoop(runWaveCycle, 3500);
                 return;
-              }}
+              }
 
               const tr = fullData[wIdx];
               const xs = tr.x || [];
               const ys = tr.y || [];
-              if (xs.length === 0) {{
+              if (xs.length === 0) {
                 wIdx++;
                 pIdx = 0;
                 requestAnimationFrame(stepWave);
                 return;
-              }}
+              }
 
               const curColor = (tr.line && tr.line.color) || (tr.marker && tr.marker.color) || palette[wIdx % palette.length];
               const isLong = xs.length > 80;
               const stepJump = isLong ? Math.max(1, Math.ceil(xs.length / 45)) : 1;
               const subSteps = isLong ? 1 : 3;
 
-              if (pIdx === 0 && sub === 0) {{
-                Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]] }}, [wIdx]);
-                Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]], "marker.color": [curColor] }}, [leadIdx]);
+              if (pIdx === 0 && sub === 0) {
+                Plotly.restyle(gd, { x: [[xs[0]]], y: [[ys[0]]] }, [wIdx]);
+                Plotly.restyle(gd, { x: [[xs[0]]], y: [[ys[0]]], "marker.color": [curColor] }, [leadIdx]);
                 pIdx = stepJump;
                 setTimeout(stepWave, 24);
                 return;
-              }}
+              }
 
-              if (pIdx < xs.length) {{
+              if (pIdx < xs.length) {
                 sub++;
                 const frac = sub / subSteps;
                 const prevIdx = Math.max(0, pIdx - stepJump);
@@ -766,241 +545,356 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
                 const curX = xs.slice(0, pIdx).concat([xs[pIdx]]);
                 const curY = ys.slice(0, pIdx).concat([interpY]);
 
-                Plotly.restyle(gd, {{ x: [curX], y: [curY] }}, [wIdx]);
-                Plotly.restyle(gd, {{ x: [[xs[pIdx]]], y: [[interpY]], "marker.color": [curColor] }}, [leadIdx]);
+                Plotly.restyle(gd, { x: [curX], y: [curY] }, [wIdx]);
+                Plotly.restyle(gd, { x: [[xs[pIdx]]], y: [[interpY]], "marker.color": [curColor] }, [leadIdx]);
 
-                if (sub >= subSteps) {{
+                if (sub >= subSteps) {
                   sub = 0;
                   pIdx += stepJump;
-                }}
+                }
                 setTimeout(stepWave, 16);
-              }} else {{
-                Plotly.restyle(gd, {{ x: [xs], y: [ys] }}, [wIdx]);
+              } else {
+                Plotly.restyle(gd, { x: [xs], y: [ys] }, [wIdx]);
                 wIdx++;
                 pIdx = 0;
                 sub = 0;
                 setTimeout(stepWave, 45);
-              }}
-            }}
+              }
+            }
             setTimeout(stepWave, 80);
-          }}
+          }
 
           runWaveCycle();
-        }});
-      }} else if (mode === "box_seq") {{
-        const orderedBoxes = fullData.map((tr, origIdx) => ({{
+        });
+      } else if (mode === "bar_seq") {
+        let maxTarget = 0;
+        const barList = [];
+        fullData.forEach((tr, tIdx) => {
+          const ys = tr.y || [];
+          const texts = tr.text || [];
+          ys.forEach((v, bIdx) => {
+            const n = Number(v);
+            if (!isNaN(n) && n > maxTarget) maxTarget = n;
+            const lbl = (texts[bIdx] !== undefined && texts[bIdx] !== "") ? String(texts[bIdx]) : (isNaN(n) ? "" : n.toFixed(2));
+            barList.push({
+              tIdx: tIdx,
+              bIdx: bIdx,
+              target: isNaN(n) ? 0 : n,
+              label: lbl
+            });
+          });
+        });
+
+        if (maxTarget > 0) {
+          layout.yaxis = Object.assign({}, layout.yaxis || {}, {
+            range: [0, maxTarget * 1.24],
+            autorange: false
+          });
+        }
+        layout.barmode = "overlay";
+
+        const ghostTraces = fullData.map(tr => ({
+          type: "bar",
+          x: tr.x || [],
+          y: tr.y || [],
+          showlegend: false,
+          hoverinfo: "skip",
+          marker: {
+            color: "rgba(203, 213, 225, 0.25)",
+            line: { color: "#94a3b8", width: 1.6 }
+          }
+        }));
+
+        const initBars = fullData.map(tr => {
+          const c = Object.assign({}, tr);
+          const ys = tr.y || [];
+          c.y = ys.map(() => 0);
+          c.text = ys.map(() => "");
+          c.textposition = "outside";
+          c.cliponaxis = false;
+          c.textfont = { size: 12.5, color: "#0f172a", family: "Segoe UI, Inter, sans-serif" };
+          return c;
+        });
+
+        const ghostCount = ghostTraces.length;
+        const activeIndices = fullData.map((_, i) => ghostCount + i);
+
+        Plotly.newPlot(gd, ghostTraces.concat(initBars), layout, config).then(() => {
+          attachInteractions();
+
+          function runBarCycle() {
+            const curY = fullData.map(tr => (tr.y || []).map(() => 0));
+            const curTxt = fullData.map(tr => (tr.y || []).map(() => ""));
+            Plotly.restyle(gd, { y: curY, text: curTxt }, activeIndices);
+
+            let idx = 0;
+            let startTs = null;
+            const durationMs = 1500;
+
+            function frameStep(ts) {
+              if (idx >= barList.length) {
+                scheduleNextLoop(runBarCycle, 3800);
+                return;
+              }
+
+              const item = barList[idx];
+              if (item.target <= 0) {
+                curY[item.tIdx][item.bIdx] = 0;
+                curTxt[item.tIdx][item.bIdx] = item.label;
+                Plotly.restyle(gd, {
+                  y: curY.map(a => a.slice()),
+                  text: curTxt.map(a => a.slice())
+                }, activeIndices);
+                idx++;
+                startTs = null;
+                setTimeout(() => requestAnimationFrame(frameStep), 300);
+                return;
+              }
+
+              if (!startTs) startTs = ts;
+              const ratio = Math.min(1, (ts - startTs) / durationMs);
+              curY[item.tIdx][item.bIdx] = item.target * ratio;
+              curTxt[item.tIdx][item.bIdx] = ratio >= 1 ? item.label : "";
+
+              Plotly.restyle(gd, {
+                y: curY.map(a => a.slice()),
+                text: curTxt.map(a => a.slice())
+              }, activeIndices);
+
+              if (ratio >= 1) {
+                idx++;
+                startTs = null;
+                setTimeout(() => requestAnimationFrame(frameStep), 350);
+              } else {
+                requestAnimationFrame(frameStep);
+              }
+            }
+
+            setTimeout(() => requestAnimationFrame(frameStep), 250);
+          }
+
+          runBarCycle();
+        });
+      } else if (mode === "box_seq") {
+        const orderedBoxes = fullData.map((tr, origIdx) => ({
           origIdx,
           tr,
           meanY: getMeanValue(tr.y)
-        }})).sort((a, b) => a.meanY - b.meanY);
+        })).sort((a, b) => a.meanY - b.meanY);
 
-        const initBoxes = fullData.map(tr => {{
-          const c = Object.assign({{}}, tr);
+        const initBoxes = fullData.map(tr => {
+          const c = Object.assign({}, tr);
           const mid = getMeanValue(tr.y);
           c._mid = mid;
           c.y = (tr.y || []).map(() => mid);
           return c;
-        }});
+        });
 
-        Plotly.newPlot(gd, initBoxes, layout, config).then(() => {{
+        Plotly.newPlot(gd, initBoxes, layout, config).then(() => {
           attachInteractions();
 
-          function runBoxCycle() {{
-            fullData.forEach((tr, idx) => {{
+          function runBoxCycle() {
+            fullData.forEach((tr, idx) => {
               const mid = initBoxes[idx]._mid;
-              Plotly.restyle(gd, {{ y: [(tr.y || []).map(() => mid)] }}, [idx]);
-            }});
+              Plotly.restyle(gd, { y: [(tr.y || []).map(() => mid)] }, [idx]);
+            });
 
             let orderIdx = 0;
             let step = 0;
             const stepsPerBox = 12;
 
-            function animateBoxes() {{
-              if (orderIdx >= orderedBoxes.length) {{
+            function animateBoxes() {
+              if (orderIdx >= orderedBoxes.length) {
                 scheduleNextLoop(runBoxCycle, 3500);
                 return;
-              }}
+              }
               step++;
               const ratio = Math.min(1, step / stepsPerBox);
               const ease = 1 - Math.pow(1 - ratio, 3);
               const item = orderedBoxes[orderIdx];
               const mid = initBoxes[item.origIdx]._mid;
               const curY = (item.tr.y || []).map(v => mid + (Number(v) - mid) * ease);
-              Plotly.restyle(gd, {{ y: [curY] }}, [item.origIdx]);
+              Plotly.restyle(gd, { y: [curY] }, [item.origIdx]);
 
-              if (step >= stepsPerBox) {{
+              if (step >= stepsPerBox) {
                 step = 0;
                 orderIdx++;
                 setTimeout(animateBoxes, 45);
-              }} else {{
+              } else {
                 setTimeout(animateBoxes, 18);
-              }}
-            }}
+              }
+            }
             setTimeout(animateBoxes, 80);
-          }}
+          }
 
           runBoxCycle();
-        }});
-      }} else if (mode === "scatter_seq") {{
-        const orderedTraces = fullData.map((tr, origIdx) => {{
-          const pairs = (tr.x || []).map((xv, i) => ({{
+        });
+      } else if (mode === "scatter_seq") {
+        const orderedTraces = fullData.map((tr, origIdx) => {
+          const pairs = (tr.x || []).map((xv, i) => ({
             x: xv,
             y: tr.y[i],
             yNum: Number(tr.y[i])
-          }}));
+          }));
           pairs.sort((a, b) => (a.yNum - b.yNum) || (Number(a.x) - Number(b.x)));
-          return {{
+          return {
             origIdx,
             orig: tr,
             meanY: getMeanValue(tr.y),
             xs: pairs.map(p => p.x),
             ys: pairs.map(p => p.y)
-          }};
-        }}).sort((a, b) => a.meanY - b.meanY);
+          };
+        }).sort((a, b) => a.meanY - b.meanY);
 
-        const initScatter = fullData.map(tr => {{
-          const c = Object.assign({{}}, tr);
+        const initScatter = fullData.map(tr => {
+          const c = Object.assign({}, tr);
           c.x = [];
           c.y = [];
           return c;
-        }});
+        });
 
-        Plotly.newPlot(gd, initScatter, layout, config).then(() => {{
+        Plotly.newPlot(gd, initScatter, layout, config).then(() => {
           attachInteractions();
 
-          function runScatterCycle() {{
-            fullData.forEach((_, idx) => {{
-              Plotly.restyle(gd, {{ x: [[]], y: [[]] }}, [idx]);
-            }});
+          function runScatterCycle() {
+            fullData.forEach((_, idx) => {
+              Plotly.restyle(gd, { x: [[]], y: [[]] }, [idx]);
+            });
 
             let tOrderIdx = 0;
             let pct = 0;
 
-            function stepScatter() {{
-              if (tOrderIdx >= orderedTraces.length) {{
+            function stepScatter() {
+              if (tOrderIdx >= orderedTraces.length) {
                 scheduleNextLoop(runScatterCycle, 3500);
                 return;
-              }}
+              }
 
               const item = orderedTraces[tOrderIdx];
               pct += 0.14;
               const frac = Math.min(1, pct);
               const count = Math.max(1, Math.floor(item.xs.length * frac));
 
-              Plotly.restyle(gd, {{
+              Plotly.restyle(gd, {
                 x: [item.xs.slice(0, count)],
                 y: [item.ys.slice(0, count)]
-              }}, [item.origIdx]);
+              }, [item.origIdx]);
 
-              if (pct >= 1) {{
+              if (pct >= 1) {
                 pct = 0;
                 tOrderIdx++;
                 setTimeout(stepScatter, 75);
-              }} else {{
+              } else {
                 setTimeout(stepScatter, 20);
-              }}
-            }}
+              }
+            }
             setTimeout(stepScatter, 80);
-          }}
+          }
 
           runScatterCycle();
-        }});
-      }} else if (mode === "perspective_seq") {{
-        const ordered3D = fullData.map((tr, origIdx) => {{
+        });
+      } else if (mode === "perspective_seq") {
+        const ordered3D = fullData.map((tr, origIdx) => {
           const zs = tr.z || tr.y || [];
-          return {{
+          return {
             origIdx,
             tr,
             meanZ: getMeanValue(zs)
-          }};
-        }}).sort((a, b) => a.meanZ - b.meanZ);
+          };
+        }).sort((a, b) => a.meanZ - b.meanZ);
 
-        const init3D = fullData.map(tr => {{
-          const c = Object.assign({{}}, tr);
-          if (c.type === "scatter3d") {{
+        const init3D = fullData.map(tr => {
+          const c = Object.assign({}, tr);
+          if (c.type === "scatter3d") {
             c.x = [];
             c.y = [];
             c.z = [];
-          }}
+          }
           return c;
-        }});
+        });
 
-        Plotly.newPlot(gd, init3D, layout, config).then(() => {{
+        Plotly.newPlot(gd, init3D, layout, config).then(() => {
           attachInteractions();
           let angle = 1.25;
 
-          setInterval(() => {{
+          setInterval(() => {
             if (isHovered) return;
             angle += 0.018;
             const eyeX = 1.55 * Math.cos(angle);
             const eyeY = 1.55 * Math.sin(angle);
-            Plotly.relayout(gd, {{
-              "scene.camera.eye": {{ x: eyeX, y: eyeY, z: 1.15 }}
-            }});
-          }}, 65);
+            Plotly.relayout(gd, {
+              "scene.camera.eye": { x: eyeX, y: eyeY, z: 1.15 }
+            });
+          }, 65);
 
-          function run3DCycle() {{
-            fullData.forEach((tr, idx) => {{
-              if (tr.type === "scatter3d") {{
-                Plotly.restyle(gd, {{ x: [[]], y: [[]], z: [[]] }}, [idx]);
-              }}
-            }});
+          function run3DCycle() {
+            fullData.forEach((tr, idx) => {
+              if (tr.type === "scatter3d") {
+                Plotly.restyle(gd, { x: [[]], y: [[]], z: [[]] }, [idx]);
+              }
+            });
 
             let idx3 = 0;
             let pct = 0;
 
-            function step3D() {{
-              if (idx3 >= ordered3D.length) {{
+            function step3D() {
+              if (idx3 >= ordered3D.length) {
                 scheduleNextLoop(run3DCycle, 4000);
                 return;
-              }}
+              }
               const item = ordered3D[idx3];
               const tr = item.tr;
-              if (tr.type !== "scatter3d") {{
+              if (tr.type !== "scatter3d") {
                 idx3++;
                 step3D();
                 return;
-              }}
+              }
 
-              const pairs = (tr.x || []).map((xv, i) => ({{
+              const pairs = (tr.x || []).map((xv, i) => ({
                 x: xv,
                 y: tr.y[i],
                 z: tr.z[i],
                 zNum: Number(tr.z[i])
-              }})).sort((a, b) => a.zNum - b.zNum);
+              })).sort((a, b) => a.zNum - b.zNum);
 
               pct += 0.14;
               const count = Math.max(1, Math.floor(pairs.length * Math.min(1, pct)));
               const subPairs = pairs.slice(0, count);
 
-              Plotly.restyle(gd, {{
+              Plotly.restyle(gd, {
                 x: [subPairs.map(p => p.x)],
                 y: [subPairs.map(p => p.y)],
                 z: [subPairs.map(p => p.z)]
-              }}, [item.origIdx]);
+              }, [item.origIdx]);
 
-              if (pct >= 1) {{
+              if (pct >= 1) {
                 pct = 0;
                 idx3++;
                 setTimeout(step3D, 80);
-              }} else {{
+              } else {
                 setTimeout(step3D, 22);
-              }}
-            }}
+              }
+            }
             setTimeout(step3D, 80);
-          }}
+          }
 
           run3DCycle();
-        }});
-      }} else {{
-        Plotly.newPlot(gd, fullData, layout, config).then(() => {{
+        });
+      } else {
+        Plotly.newPlot(gd, fullData, layout, config).then(() => {
           attachInteractions();
-        }});
-      }}
-    }})();
+        });
+      }
+    })();
   </script>
 </body>
 </html>"""
+    html_code = (
+        html_code
+        .replace("__DIV_ID__", div_id)
+        .replace("__PAYLOAD__", payload_json)
+        .replace("__MODE__", chart_mode)
+    )
     components.html(html_code, height=475, scrolling=False)
 
 
