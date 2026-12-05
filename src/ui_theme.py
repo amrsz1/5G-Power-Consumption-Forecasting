@@ -252,7 +252,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
     fig = _enhance_plotly_figure(fig)
 
     clean_traces: List[Dict[str, Any]] = []
-    bar_palette = ["#94a3b8", "#0284c7", "#0d9488", "#10b981", "#f97316", "#8b5cf6"]
+    bar_palette = ["#94a3b8", "#0284c7", "#f97316", "#8b5cf6", "#0d9488", "#10b981"]
     for idx, tr in enumerate(fig.data):
         d = _to_py(tr.to_plotly_json())
         if hasattr(tr, "x") and tr.x is not None:
@@ -277,7 +277,6 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
 
         elif ttype == "bar":
             m = d.setdefault("marker", {})
-            # Clear coloraxis / continuous numeric color arrays so bars never turn black
             m.pop("coloraxis", None)
             m.pop("colorscale", None)
             if len(fig.data) == 1 and isinstance(d.get("x"), list):
@@ -568,7 +567,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           runWaveCycle();
         }});
       }} else if (mode === "bar_seq") {{
-        // Lock Y-axis range from 0 to max target so bars visibly fill from bottom to top
+        // Render full target bars once, then directly animate SVG rect heights at 60 FPS from empty to target
         let maxTarget = 0;
         fullData.forEach(tr => {{
           (tr.y || []).forEach(v => {{
@@ -578,7 +577,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
         }});
         if (maxTarget > 0) {{
           layout.yaxis = Object.assign({{}}, layout.yaxis || {{}}, {{
-            range: [0, maxTarget * 1.18],
+            range: [0, maxTarget * 1.22],
             autorange: false
           }});
         }}
@@ -592,16 +591,15 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           showlegend: false,
           hoverinfo: "skip",
           marker: {{
-            color: "rgba(203, 213, 225, 0.28)",
+            color: "rgba(203, 213, 225, 0.22)",
             line: {{ color: "#94a3b8", width: 1.5 }}
           }}
         }}));
 
-        const initBars = fullData.map(tr => {{
+        const activeTraces = fullData.map(tr => {{
           const c = Object.assign({{}}, tr);
           const ys = tr.y || [];
-          c.y = ys.map(() => 0);
-          c.text = ys.map(() => "");
+          c.text = tr.text || ys.map(v => Number(v).toFixed(2));
           c.textposition = "outside";
           c.cliponaxis = false;
           c.textfont = {{ size: 12.5, color: "#0f172a", family: "Segoe UI, Inter, sans-serif" }};
@@ -610,67 +608,101 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
 
         const ghostCount = ghostTraces.length;
 
-        Plotly.newPlot(gd, ghostTraces.concat(initBars), layout, config).then(() => {{
+        Plotly.newPlot(gd, ghostTraces.concat(activeTraces), layout, config).then(() => {{
           attachInteractions();
 
-          function runBarCycle() {{
-            fullData.forEach((tr, tIdx) => {{
-              const ys = tr.y || [];
-              Plotly.restyle(gd, {{ y: [ys.map(() => 0)], text: [ys.map(() => "")] }}, [ghostCount + tIdx]);
+          function getBarRectsAndTexts() {{
+            const traceGroups = gd.querySelectorAll(".barlayer .trace");
+            const activeGroups = Array.from(traceGroups).slice(ghostCount);
+            const perSlot = [];
+
+            activeGroups.forEach(g => {{
+              const rects = Array.from(g.querySelectorAll("path.point, rect.point"));
+              const texts = Array.from(g.querySelectorAll(".bartext"));
+              rects.forEach((el, idx) => {{
+                if (!perSlot[idx]) perSlot[idx] = [];
+                const dAttr = el.getAttribute("d") || "";
+                // Parse SVG path M x0,yBottom V yTop H x1 V yBottom Z
+                const nums = dAttr.match(/-?[0-9]*\.?[0-9]+/g);
+                if (nums && nums.length >= 6) {{
+                  const x0 = parseFloat(nums[0]);
+                  const yBottom = parseFloat(nums[1]);
+                  const yTop = parseFloat(nums[2]);
+                  const x1 = parseFloat(nums[3]);
+                  perSlot[idx].push({{
+                    el,
+                    x0,
+                    x1,
+                    yBottom,
+                    yTop,
+                    fullHeight: Math.abs(yBottom - yTop),
+                    textEl: texts[idx] || null
+                  }});
+                }}
+              }});
+            }});
+            return perSlot;
+          }}
+
+          function setBarFill(barObj, ratio) {{
+            const curTop = barObj.yBottom - (barObj.yBottom - barObj.yTop) * ratio;
+            const newD = `M${{barObj.x0}},${{barObj.yBottom}}V${{curTop}}H${{barObj.x1}}V${{barObj.yBottom}}Z`;
+            barObj.el.setAttribute("d", newD);
+            if (barObj.textEl) {{
+              barObj.textEl.style.opacity = ratio >= 1 ? "1" : "0";
+            }}
+          }}
+
+          function runSmoothSvgBarCycle() {{
+            const slots = getBarRectsAndTexts();
+            if (!slots.length) return;
+
+            // Reset all bars to empty (0 fill) and hide all numbers
+            slots.forEach(group => {{
+              group.forEach(b => setBarFill(b, 0));
             }});
 
-            const tr0 = fullData[0];
-            const totalBars = (tr0.x || []).length;
-            let bIdx = 0;
-            let step = 0;
-            const stepsPerBar = 55;
+            let sIdx = 0;
+            let startTime = null;
+            const fillDurationMs = 1500; // 1.5 seconds smooth fill per bar
 
-            function animateBars() {{
-              if (bIdx >= totalBars) {{
-                scheduleNextLoop(runBarCycle, 3500);
+            function stepSlot(timestamp) {{
+              if (sIdx >= slots.length) {{
+                scheduleNextLoop(runSmoothSvgBarCycle, 3800);
                 return;
               }}
 
-              const targetVal = Number((tr0.y || [])[bIdx] || 0);
-              // Fast-complete zero bars immediately so text writes right away
-              if (targetVal <= 0) {{
-                step = stepsPerBar;
-              }} else {{
-                step++;
+              const currentGroup = slots[sIdx];
+              const maxH = Math.max(...currentGroup.map(b => b.fullHeight), 0);
+
+              // If zero-height bar (e.g. Mode 0 = 0.00 kWh), reveal text and move on
+              if (maxH < 1) {{
+                currentGroup.forEach(b => setBarFill(b, 1));
+                sIdx++;
+                startTime = null;
+                setTimeout(() => requestAnimationFrame(stepSlot), 400);
+                return;
               }}
 
-              const ratio = Math.min(1, step / stepsPerBar);
-              const ease = 1 - Math.pow(1 - ratio, 3);
+              if (!startTime) startTime = timestamp;
+              const elapsed = timestamp - startTime;
+              const ratio = Math.min(1, elapsed / fillDurationMs);
 
-              fullData.forEach((tr, tIdx) => {{
-                const ys = tr.y || [];
-                const texts = tr.text || ys.map(v => Number(v).toFixed(2));
-                const curY = ys.map((val, i) => {{
-                  if (i < bIdx) return val;
-                  if (i === bIdx) return Number(val) * ease;
-                  return 0;
-                }});
-                // Write the number ONLY after the bar reaches its full target (ratio >= 1)
-                const curTxt = ys.map((_, i) => {{
-                  if (i < bIdx) return texts[i];
-                  if (i === bIdx && ratio >= 1) return texts[i];
-                  return "";
-                }});
-                Plotly.restyle(gd, {{ y: [curY], text: [curTxt] }}, [ghostCount + tIdx]);
-              }});
+              currentGroup.forEach(b => setBarFill(b, ratio));
 
-              if (step >= stepsPerBar) {{
-                step = 0;
-                bIdx++;
-                setTimeout(animateBars, 400);
+              if (ratio >= 1) {{
+                sIdx++;
+                startTime = null;
+                setTimeout(() => requestAnimationFrame(stepSlot), 450);
               }} else {{
-                setTimeout(animateBars, 40);
+                requestAnimationFrame(stepSlot);
               }}
             }}
-            setTimeout(animateBars, 100);
+
+            setTimeout(() => requestAnimationFrame(stepSlot), 200);
           }}
 
-          runBarCycle();
+          runSmoothSvgBarCycle();
         }});
       }} else if (mode === "box_seq") {{
         const orderedBoxes = fullData.map((tr, origIdx) => ({{
