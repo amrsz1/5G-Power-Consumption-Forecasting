@@ -23,6 +23,25 @@ VIBRANT_PALETTE = [
     "#ec4899",
 ]
 
+CURRENCY_OPTIONS = [
+    "EGP",
+    "USD",
+    "EUR",
+    "SAR",
+    "AED",
+    "GBP",
+]
+
+
+def extract_currency_code(selection: str) -> str:
+    if not selection:
+        return "EGP"
+    for token in str(selection).split():
+        clean = token.strip().upper()
+        if len(clean) == 3 and clean.isalpha():
+            return clean
+    return "EGP"
+
 
 def _to_py(val: Any) -> Any:
     if isinstance(val, (pd.Timestamp, np.datetime64)):
