@@ -978,7 +978,7 @@ def _install_global_patches() -> None:
             and all(
                 isinstance(o, str)
                 and len(o.strip()) <= 6
-                and extract_currency_code(o) in CURRENCY_SVGS
+                and any(tok in CURRENCY_SVGS for tok in o.split())
                 for o in opt_list
             )
         )
