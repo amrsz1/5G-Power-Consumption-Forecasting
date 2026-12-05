@@ -277,7 +277,7 @@ def render_hero_banner(title: str, subtitle: str = "") -> None:
       </div>
     </div>
     """
-    st.markdown(banner_html, unsafe_allow_html=True)
+    st.markdown(re.sub(r"\s+", " ", banner_html).strip(), unsafe_allow_html=True)
 
 
 def render_section_header(title: str, kind: str = "chart", tooltip: str = "") -> None:
@@ -1109,14 +1109,15 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             letter-spacing: 0.02em;
             border-bottom: 2px solid #0284c7;
             white-space: normal;
-            word-break: break-word;
+            word-break: normal; overflow-wrap: break-word;
         }
+        .custom-pro-tbl td:first-child { white-space: nowrap; font-weight: 700; color: #065f63; width: 32%; }
         .custom-pro-tbl td {
             padding: 11px 14px;
             color: #0f172a;
             border-bottom: 1px solid #e2e8f0;
             white-space: normal;
-            word-break: break-word;
+            word-break: normal; overflow-wrap: break-word;
             line-height: 1.45;
             transition: background-color 0.18s ease, transform 0.18s ease;
         }
