@@ -24,31 +24,13 @@ VIBRANT_PALETTE = [
 ]
 
 CURRENCY_OPTIONS = [
-    "🇪🇬 EGP — Egyptian Pound",
-    "🇺🇸 USD — US Dollar",
-    "🇪🇺 EUR — Euro",
-    "🇸🇦 SAR — Saudi Riyal",
-    "🇦🇪 AED — UAE Dirham",
-    "🇬🇧 GBP — British Pound",
+    "EGP",
+    "USD",
+    "EUR",
+    "SAR",
+    "AED",
+    "GBP",
 ]
-
-CURRENCY_FLAG_MAP = {
-    "EGP": "🇪🇬 EGP",
-    "USD": "🇺🇸 USD",
-    "EUR": "🇪🇺 EUR",
-    "SAR": "🇸🇦 SAR",
-    "AED": "🇦🇪 AED",
-    "GBP": "🇬🇧 GBP",
-    "KWD": "🇰🇼 KWD",
-    "QAR": "🇶🇦 QAR",
-    "BHD": "🇧🇭 BHD",
-    "OMR": "🇴🇲 OMR",
-    "JOD": "🇯🇴 JOD",
-    "JPY": "🇯🇵 JPY",
-    "CNY": "🇨🇳 CNY",
-    "CAD": "🇨🇦 CAD",
-    "AUD": "🇦🇺 AUD",
-}
 
 
 def extract_currency_code(selection: str) -> str:
@@ -933,19 +915,6 @@ def _install_global_patches() -> None:
     orig_title = st.title
     orig_header = st.header
     orig_subheader = st.subheader
-    orig_selectbox = st.selectbox
-
-    def patched_selectbox(label: str, options: Any, *args: Any, **kwargs: Any) -> Any:
-        try:
-            opt_list = list(options)
-        except Exception:
-            return orig_selectbox(label, options, *args, **kwargs)
-
-        if opt_list and all(isinstance(o, str) and o.strip().upper() in CURRENCY_FLAG_MAP for o in opt_list):
-            if "format_func" not in kwargs:
-                kwargs["format_func"] = lambda x: CURRENCY_FLAG_MAP.get(str(x).strip().upper(), str(x))
-
-        return orig_selectbox(label, opt_list, *args, **kwargs)
 
     def patched_plotly_chart(figure_or_data: Any, *args: Any, **kwargs: Any) -> Any:
         if isinstance(figure_or_data, go.Figure):
@@ -981,7 +950,6 @@ def _install_global_patches() -> None:
         render_section_header(txt, kind=kind)
         return None
 
-    st.selectbox = patched_selectbox
     st.plotly_chart = patched_plotly_chart
     st.dataframe = patched_dataframe
     st.table = patched_table
@@ -1374,6 +1342,17 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             width: 0 !important;
             height: 0 !important;
         }
+        .currency-svg-flag {
+            display: inline-block;
+            width: 22px;
+            height: 15px;
+            margin-right: 8px;
+            vertical-align: middle;
+            border-radius: 2px;
+            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+            background-size: cover;
+            background-position: center;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -1384,33 +1363,62 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
         <script>
         (function() {
           const doc = window.parent.document;
-          if (doc.__hoverSelectV2) return;
-          doc.__hoverSelectV2 = true;
 
-          let lastOpenedAt = 0;
+          const FLAG_SVGS = {
+            EGP: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='6.67' y='0' fill='%23ce1126'/><rect width='30' height='6.67' y='6.67' fill='%23ffffff'/><rect width='30' height='6.67' y='13.33' fill='%23000000'/><polygon points='15,7.6 13.4,12.2 16.6,12.2' fill='%23c09300'/></svg>",
+            USD: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23b22234'/><rect width='30' height='2.8' y='2.8' fill='%23ffffff'/><rect width='30' height='2.8' y='8.5' fill='%23ffffff'/><rect width='30' height='2.8' y='14.2' fill='%23ffffff'/><rect width='13' height='11' fill='%233c3b6e'/></svg>",
+            EUR: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23003399'/><circle cx='15' cy='10' r='5.5' fill='none' stroke='%23ffcc00' stroke-width='1.8' stroke-dasharray='1.5 1.8'/></svg>",
+            SAR: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23006c35'/><rect x='7' y='7.5' width='16' height='2.5' rx='1' fill='%23ffffff'/><line x1='8' y1='13' x2='22' y2='13' stroke='%23ffffff' stroke-width='1.6'/></svg>",
+            AED: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='6.67' y='0' fill='%2300732f'/><rect width='30' height='6.67' y='6.67' fill='%23ffffff'/><rect width='30' height='6.67' y='13.33' fill='%23000000'/><rect width='7.5' height='20' x='0' y='0' fill='%23ff0000'/></svg>",
+            GBP: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23012169'/><path d='M0,0 L30,20 M30,0 L0,20' stroke='%23ffffff' stroke-width='3.2'/><path d='M15,0 V20 M0,10 H30' stroke='%23ffffff' stroke-width='5'/><path d='M15,0 V20 M0,10 H30' stroke='%23c8102e' stroke-width='3'/></svg>"
+          };
 
-          doc.addEventListener("mouseover", function(e) {
-            const target = e.target;
-            if (!target || !target.closest) return;
-            const selectRoot = target.closest('[data-testid="stSelectbox"] [data-baseweb="select"]');
-            if (!selectRoot) return;
-
-            const isOpen = selectRoot.querySelector('[aria-expanded="true"]');
-            if (isOpen) return;
-
-            const now = Date.now();
-            if (now - lastOpenedAt < 350) return;
-            lastOpenedAt = now;
-
-            const clickTarget = selectRoot.querySelector('[role="combobox"]') || selectRoot.firstElementChild || selectRoot;
-            ["mousedown", "mouseup", "click"].forEach(evtType => {
-              clickTarget.dispatchEvent(new MouseEvent(evtType, {
-                bubbles: true,
-                cancelable: true,
-                view: window.parent
-              }));
+          function injectCurrencyFlags() {
+            const nodes = doc.querySelectorAll('[data-testid="stSelectbox"] div, [data-baseweb="popover"] li, [role="option"]');
+            nodes.forEach(el => {
+              if (el.children.length > 0 && !el.querySelector('.currency-svg-flag')) return;
+              const raw = (el.textContent || "").trim();
+              const m = raw.match(/^(EGP|USD|EUR|SAR|AED|GBP)\b/);
+              if (!m) return;
+              const code = m[1];
+              const existing = el.querySelector('.currency-svg-flag');
+              if (existing && existing.getAttribute('data-code') === code) return;
+              el.innerHTML = '<span class="currency-svg-flag" data-code="' + code + '" style="background-image:url(\\"' + FLAG_SVGS[code] + '\\")"></span><span>' + raw + '</span>';
             });
-          }, true);
+          }
+
+          injectCurrencyFlags();
+          if (!doc.__flagObserver) {
+            doc.__flagObserver = new MutationObserver(injectCurrencyFlags);
+            doc.__flagObserver.observe(doc.body, { childList: true, subtree: true, characterData: true });
+          }
+
+          if (!doc.__hoverSelectV3) {
+            doc.__hoverSelectV3 = true;
+            let lastTriggerTime = 0;
+
+            doc.addEventListener("mousemove", function(e) {
+              const target = e.target;
+              if (!target || !target.closest) return;
+              const selectWrap = target.closest('[data-testid="stSelectbox"] [data-baseweb="select"]');
+              if (!selectWrap) return;
+
+              const isOpen = selectWrap.querySelector('[aria-expanded="true"]') || doc.querySelector('[data-baseweb="popover"] [role="listbox"]');
+              if (isOpen) return;
+
+              const now = Date.now();
+              if (now - lastTriggerTime < 450) return;
+              lastTriggerTime = now;
+
+              const inputEl = selectWrap.querySelector('input');
+              const clickable = selectWrap.querySelector('[role="combobox"]') || selectWrap.firstElementChild || selectWrap;
+
+              if (inputEl) inputEl.focus();
+              clickable.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window.parent, button: 0 }));
+              clickable.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true, view: window.parent, button: 0 }));
+              clickable.click();
+            }, true);
+          }
         })();
         </script>
         """,
