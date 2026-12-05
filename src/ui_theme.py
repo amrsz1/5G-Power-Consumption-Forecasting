@@ -32,11 +32,29 @@ CURRENCY_OPTIONS = [
     "🇬🇧 GBP — British Pound",
 ]
 
+CURRENCY_FLAG_MAP = {
+    "EGP": "🇪🇬 EGP",
+    "USD": "🇺🇸 USD",
+    "EUR": "🇪🇺 EUR",
+    "SAR": "🇸🇦 SAR",
+    "AED": "🇦🇪 AED",
+    "GBP": "🇬🇧 GBP",
+    "KWD": "🇰🇼 KWD",
+    "QAR": "🇶🇦 QAR",
+    "BHD": "🇧🇭 BHD",
+    "OMR": "🇴🇲 OMR",
+    "JOD": "🇯🇴 JOD",
+    "JPY": "🇯🇵 JPY",
+    "CNY": "🇨🇳 CNY",
+    "CAD": "🇨🇦 CAD",
+    "AUD": "🇦🇺 AUD",
+}
+
 
 def extract_currency_code(selection: str) -> str:
     if not selection:
         return "EGP"
-    for token in selection.split():
+    for token in str(selection).split():
         clean = token.strip()
         if len(clean) == 3 and clean.isalpha() and clean.isupper():
             return clean
@@ -915,6 +933,19 @@ def _install_global_patches() -> None:
     orig_title = st.title
     orig_header = st.header
     orig_subheader = st.subheader
+    orig_selectbox = st.selectbox
+
+    def patched_selectbox(label: str, options: Any, *args: Any, **kwargs: Any) -> Any:
+        try:
+            opt_list = list(options)
+        except Exception:
+            return orig_selectbox(label, options, *args, **kwargs)
+
+        if opt_list and all(isinstance(o, str) and o.strip().upper() in CURRENCY_FLAG_MAP for o in opt_list):
+            if "format_func" not in kwargs:
+                kwargs["format_func"] = lambda x: CURRENCY_FLAG_MAP.get(str(x).strip().upper(), str(x))
+
+        return orig_selectbox(label, opt_list, *args, **kwargs)
 
     def patched_plotly_chart(figure_or_data: Any, *args: Any, **kwargs: Any) -> Any:
         if isinstance(figure_or_data, go.Figure):
@@ -950,6 +981,7 @@ def _install_global_patches() -> None:
         render_section_header(txt, kind=kind)
         return None
 
+    st.selectbox = patched_selectbox
     st.plotly_chart = patched_plotly_chart
     st.dataframe = patched_dataframe
     st.table = patched_table
@@ -1329,11 +1361,18 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
 
         [data-testid="stSelectbox"] > div > div {
             border-radius: 10px !important;
+            cursor: pointer !important;
             transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
         }
         [data-testid="stSelectbox"] > div > div:hover {
             border-color: #0284c7 !important;
             box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+        }
+        [data-testid="stSelectbox"] svg {
+            display: none !important;
+            visibility: hidden !important;
+            width: 0 !important;
+            height: 0 !important;
         }
         </style>
         """,
@@ -1345,17 +1384,32 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
         <script>
         (function() {
           const doc = window.parent.document;
-          if (doc.__hoverSelectInstalled) return;
-          doc.__hoverSelectInstalled = true;
+          if (doc.__hoverSelectV2) return;
+          doc.__hoverSelectV2 = true;
+
+          let lastOpenedAt = 0;
 
           doc.addEventListener("mouseover", function(e) {
-            const box = e.target.closest('[data-testid="stSelectbox"] [data-baseweb="select"]');
-            if (!box) return;
-            const expanded = box.querySelector('[aria-expanded="true"]');
-            if (!expanded) {
-              const trigger = box.querySelector('[role="combobox"]') || box;
-              trigger.click();
-            }
+            const target = e.target;
+            if (!target || !target.closest) return;
+            const selectRoot = target.closest('[data-testid="stSelectbox"] [data-baseweb="select"]');
+            if (!selectRoot) return;
+
+            const isOpen = selectRoot.querySelector('[aria-expanded="true"]');
+            if (isOpen) return;
+
+            const now = Date.now();
+            if (now - lastOpenedAt < 350) return;
+            lastOpenedAt = now;
+
+            const clickTarget = selectRoot.querySelector('[role="combobox"]') || selectRoot.firstElementChild || selectRoot;
+            ["mousedown", "mouseup", "click"].forEach(evtType => {
+              clickTarget.dispatchEvent(new MouseEvent(evtType, {
+                bubbles: true,
+                cancelable: true,
+                view: window.parent
+              }));
+            });
           }, true);
         })();
         </script>
