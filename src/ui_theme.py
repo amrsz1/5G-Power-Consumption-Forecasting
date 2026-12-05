@@ -973,6 +973,7 @@ def _install_global_patches() -> None:
 
         is_currency_widget = (
             "currency" in str(label).lower()
+            and "economic" in str(st.session_state.get("__cur_section", "")).lower()
             and 0 < len(opt_list) <= 10
             and all(
                 isinstance(o, str)
@@ -1016,11 +1017,13 @@ def _install_global_patches() -> None:
         return None
 
     def patched_header(body: str, *args: Any, **kwargs: Any) -> Any:
+        st.session_state["__cur_section"] = str(body)
         render_section_header(str(body), kind="chart")
         return None
 
     def patched_subheader(body: str, *args: Any, **kwargs: Any) -> Any:
         txt = str(body)
+        st.session_state["__cur_section"] = txt
         kind = "registry" if "registry" in txt.lower() else ("table" if "table" in txt.lower() or "directory" in txt.lower() else "chart")
         render_section_header(txt, kind=kind)
         return None
@@ -1036,6 +1039,7 @@ def _install_global_patches() -> None:
 
 def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> None:
     _install_global_patches()
+    st.session_state["__cur_section"] = ""
 
     try:
         st.logo(_build_logo_data_uri(), size="large")
