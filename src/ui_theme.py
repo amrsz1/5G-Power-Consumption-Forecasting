@@ -269,28 +269,23 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
         if ttype in {"box", "violin"}:
             m = d.setdefault("marker", {})
             l = d.setdefault("line", {})
-            if not m.get("color"):
-                m["color"] = col
-            if not l.get("color"):
-                l["color"] = col
+            m["color"] = col
+            l["color"] = col
             l.setdefault("width", 2)
-            if not d.get("fillcolor"):
-                d["fillcolor"] = col + "44"
+            d["fillcolor"] = col + "44"
 
         elif ttype == "bar":
             m = d.setdefault("marker", {})
-            # Preserve colorscale if present; otherwise assign vibrant colors
             if not m.get("color") and not m.get("colorscale"):
                 if len(fig.data) == 1 and isinstance(d.get("x"), list) and len(d["x"]) <= 12:
                     m["color"] = [VIBRANT_PALETTE[i % len(VIBRANT_PALETTE)] for i in range(len(d["x"]))]
                 else:
                     m["color"] = col
             elif m.get("colorscale") and isinstance(m.get("colorscale"), str):
-                # Ensure named colorscales are valid in Plotly JS
                 if m["colorscale"].lower() in {"teal", "tealgrn"}:
                     m["colorscale"] = "Tealgrn"
 
-        elif ttype in {"scatter", "scattergl"}:
+        elif ttype in {"scatter", "scattergl", "scatter3d"}:
             l = d.setdefault("line", {})
             m = d.setdefault("marker", {})
             l["color"] = col
@@ -302,11 +297,11 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
 
     clean_layout = _to_py(fig.layout.to_plotly_json())
     clean_layout["colorway"] = VIBRANT_PALETTE
-    # Remove template object if serialized as complex nested dict that overrides colors
     clean_layout.pop("template", None)
 
     trace_types = {t.get("type", "scatter") for t in clean_traces}
 
+    has_3d = bool({"scatter3d", "surface", "mesh3d"} & trace_types)
     has_line = any(
         t.get("type", "scatter") in {"scatter", "scattergl"}
         and "lines" in str(t.get("mode", "lines"))
@@ -325,7 +320,9 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
     )
 
     chart_mode = "static"
-    if has_bar and len(clean_traces) <= 6:
+    if has_3d:
+        chart_mode = "perspective_seq"
+    elif has_bar and len(clean_traces) <= 6:
         chart_mode = "bar_seq"
     elif has_line and len(clean_traces) <= 8:
         chart_mode = "wave_seq"
@@ -401,6 +398,12 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
       let isHovered = false;
       let cycleTimer = null;
 
+      function getMeanValue(arr) {{
+        const nums = (arr || []).map(Number).filter(v => !isNaN(v));
+        if (!nums.length) return 0;
+        return nums.reduce((a, b) => a + b, 0) / nums.length;
+      }}
+
       function attachInteractions() {{
         gd.on("plotly_hover", function(evt) {{
           isHovered = true;
@@ -472,7 +475,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           hoverinfo: "skip",
           marker: {{
             size: 13,
-            color: "#f59e0b",
+            color: "#0d9488",
             line: {{ color: "#ffffff", width: 2.5 }}
           }}
         }};
@@ -482,7 +485,6 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           const leadIdx = fullData.length;
 
           function runWaveCycle() {{
-            // Reset traces to empty before drawing loop
             fullData.forEach((_, idx) => {{
               Plotly.restyle(gd, {{ x: [[]], y: [[]], fill: "none" }}, [idx]);
             }});
@@ -518,14 +520,14 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
                 return;
               }}
 
+              const curColor = (tr.line && tr.line.color) || (tr.marker && tr.marker.color) || palette[wIdx % palette.length];
               const isLong = xs.length > 80;
               const stepJump = isLong ? Math.max(1, Math.ceil(xs.length / 45)) : 1;
               const subSteps = isLong ? 1 : 3;
 
               if (pIdx === 0 && sub === 0) {{
                 Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]] }}, [wIdx]);
-                const curColor = (tr.line && tr.line.color) || (tr.marker && tr.marker.color) || palette[wIdx % palette.length];
-              Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]], "marker.color": [curColor] }}, [leadIdx]);
+                Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]], "marker.color": [curColor] }}, [leadIdx]);
                 pIdx = stepJump;
                 setTimeout(stepWave, 24);
                 return;
@@ -542,7 +544,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
                 const curY = ys.slice(0, pIdx).concat([interpY]);
 
                 Plotly.restyle(gd, {{ x: [curX], y: [curY] }}, [wIdx]);
-                Plotly.restyle(gd, {{ x: [[xs[pIdx]]], y: [[interpY]] }}, [leadIdx]);
+                Plotly.restyle(gd, {{ x: [[xs[pIdx]]], y: [[interpY]], "marker.color": [curColor] }}, [leadIdx]);
 
                 if (sub >= subSteps) {{
                   sub = 0;
@@ -625,33 +627,53 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           runBarCycle();
         }});
       }} else if (mode === "box_seq") {{
+        // Sort box traces bottom-to-top by median/mean Y
+        const orderedBoxes = fullData.map((tr, origIdx) => ({{
+          origIdx,
+          tr,
+          meanY: getMeanValue(tr.y)
+        }})).sort((a, b) => a.meanY - b.meanY);
+
         const initBoxes = fullData.map(tr => {{
           const c = Object.assign({{}}, tr);
-          const ys = (tr.y || []).map(Number).filter(v => !isNaN(v));
-          const mid = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0;
+          const mid = getMeanValue(tr.y);
           c._mid = mid;
           c.y = (tr.y || []).map(() => mid);
           return c;
         }});
+
         Plotly.newPlot(gd, initBoxes, layout, config).then(() => {{
           attachInteractions();
 
           function runBoxCycle() {{
+            fullData.forEach((tr, idx) => {{
+              const mid = initBoxes[idx]._mid;
+              Plotly.restyle(gd, {{ y: [(tr.y || []).map(() => mid)] }}, [idx]);
+            }});
+
+            let orderIdx = 0;
             let step = 0;
-            const totalSteps = 18;
+            const stepsPerBox = 12;
+
             function animateBoxes() {{
-              step++;
-              const ratio = Math.min(1, step / totalSteps);
-              const ease = 1 - Math.pow(1 - ratio, 3);
-              fullData.forEach((tr, idx) => {{
-                const mid = initBoxes[idx]._mid;
-                const curY = (tr.y || []).map(v => mid + (Number(v) - mid) * ease);
-                Plotly.restyle(gd, {{ y: [curY] }}, [idx]);
-              }});
-              if (step < totalSteps) {{
-                setTimeout(animateBoxes, 22);
-              }} else {{
+              if (orderIdx >= orderedBoxes.length) {{
                 scheduleNextLoop(runBoxCycle, 3500);
+                return;
+              }}
+              step++;
+              const ratio = Math.min(1, step / stepsPerBox);
+              const ease = 1 - Math.pow(1 - ratio, 3);
+              const item = orderedBoxes[orderIdx];
+              const mid = initBoxes[item.origIdx]._mid;
+              const curY = (item.tr.y || []).map(v => mid + (Number(v) - mid) * ease);
+              Plotly.restyle(gd, {{ y: [curY] }}, [item.origIdx]);
+
+              if (step >= stepsPerBox) {{
+                step = 0;
+                orderIdx++;
+                setTimeout(animateBoxes, 45);
+              }} else {{
+                setTimeout(animateBoxes, 18);
               }}
             }}
             setTimeout(animateBoxes, 80);
@@ -660,47 +682,159 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           runBoxCycle();
         }});
       }} else if (mode === "scatter_seq") {{
-        const sortedTraces = fullData.map(tr => {{
-          const pairs = (tr.x || []).map((xv, i) => ({{ x: xv, y: tr.y[i] }}));
-          pairs.sort((a, b) => Number(a.x) - Number(b.x));
+        // Order RU / scatter traces strictly from bottom (lowest mean Y) to top (highest mean Y)
+        const orderedTraces = fullData.map((tr, origIdx) => {{
+          const pairs = (tr.x || []).map((xv, i) => ({{
+            x: xv,
+            y: tr.y[i],
+            yNum: Number(tr.y[i])
+          }}));
+          // Sort points within each RU bottom-to-top (and left-to-right on ties)
+          pairs.sort((a, b) => (a.yNum - b.yNum) || (Number(a.x) - Number(b.x)));
           return {{
+            origIdx,
             orig: tr,
+            meanY: getMeanValue(tr.y),
             xs: pairs.map(p => p.x),
             ys: pairs.map(p => p.y)
           }};
-        }});
-        const initScatter = sortedTraces.map(stItem => {{
-          const c = Object.assign({{}}, stItem.orig);
+        }}).sort((a, b) => a.meanY - b.meanY);
+
+        const initScatter = fullData.map(tr => {{
+          const c = Object.assign({{}}, tr);
           c.x = [];
           c.y = [];
           return c;
         }});
+
         Plotly.newPlot(gd, initScatter, layout, config).then(() => {{
           attachInteractions();
 
           function runScatterCycle() {{
+            fullData.forEach((_, idx) => {{
+              Plotly.restyle(gd, {{ x: [[]], y: [[]] }}, [idx]);
+            }});
+
+            let tOrderIdx = 0;
             let pct = 0;
+
             function stepScatter() {{
-              pct += 0.05;
-              const done = pct >= 1;
-              const frac = Math.min(1, pct);
-              sortedTraces.forEach((stItem, idx) => {{
-                const count = Math.floor(stItem.xs.length * frac);
-                Plotly.restyle(gd, {{
-                  x: [stItem.xs.slice(0, count)],
-                  y: [stItem.ys.slice(0, count)]
-                }}, [idx]);
-              }});
-              if (!done) {{
-                setTimeout(stepScatter, 24);
-              }} else {{
+              if (tOrderIdx >= orderedTraces.length) {{
                 scheduleNextLoop(runScatterCycle, 3500);
+                return;
+              }}
+
+              const item = orderedTraces[tOrderIdx];
+              pct += 0.14;
+              const frac = Math.min(1, pct);
+              const count = Math.max(1, Math.floor(item.xs.length * frac));
+
+              Plotly.restyle(gd, {{
+                x: [item.xs.slice(0, count)],
+                y: [item.ys.slice(0, count)]
+              }}, [item.origIdx]);
+
+              if (pct >= 1) {{
+                pct = 0;
+                tOrderIdx++;
+                setTimeout(stepScatter, 75);
+              }} else {{
+                setTimeout(stepScatter, 20);
               }}
             }}
             setTimeout(stepScatter, 80);
           }}
 
           runScatterCycle();
+        }});
+      }} else if (mode === "perspective_seq") {{
+        // 3D Perspective plot: draw each trace bottom-to-top along Z axis + gentle camera orbit
+        const ordered3D = fullData.map((tr, origIdx) => {{
+          const zs = tr.z || tr.y || [];
+          return {{
+            origIdx,
+            tr,
+            meanZ: getMeanValue(zs)
+          }};
+        }}).sort((a, b) => a.meanZ - b.meanZ);
+
+        const init3D = fullData.map(tr => {{
+          const c = Object.assign({{}}, tr);
+          if (c.type === "scatter3d") {{
+            c.x = [];
+            c.y = [];
+            c.z = [];
+          }}
+          return c;
+        }});
+
+        Plotly.newPlot(gd, init3D, layout, config).then(() => {{
+          attachInteractions();
+          let angle = 1.25;
+
+          // Subtle continuous 3D camera breathing when not hovered
+          setInterval(() => {{
+            if (isHovered) return;
+            angle += 0.018;
+            const eyeX = 1.55 * Math.cos(angle);
+            const eyeY = 1.55 * Math.sin(angle);
+            Plotly.relayout(gd, {{
+              "scene.camera.eye": {{ x: eyeX, y: eyeY, z: 1.15 }}
+            }});
+          }}, 65);
+
+          function run3DCycle() {{
+            fullData.forEach((tr, idx) => {{
+              if (tr.type === "scatter3d") {{
+                Plotly.restyle(gd, {{ x: [[]], y: [[]], z: [[]] }}, [idx]);
+              }}
+            }});
+
+            let idx3 = 0;
+            let pct = 0;
+
+            function step3D() {{
+              if (idx3 >= ordered3D.length) {{
+                scheduleNextLoop(run3DCycle, 4000);
+                return;
+              }}
+              const item = ordered3D[idx3];
+              const tr = item.tr;
+              if (tr.type !== "scatter3d") {{
+                idx3++;
+                step3D();
+                return;
+              }}
+
+              const pairs = (tr.x || []).map((xv, i) => ({{
+                x: xv,
+                y: tr.y[i],
+                z: tr.z[i],
+                zNum: Number(tr.z[i])
+              }})).sort((a, b) => a.zNum - b.zNum);
+
+              pct += 0.14;
+              const count = Math.max(1, Math.floor(pairs.length * Math.min(1, pct)));
+              const subPairs = pairs.slice(0, count);
+
+              Plotly.restyle(gd, {{
+                x: [subPairs.map(p => p.x)],
+                y: [subPairs.map(p => p.y)],
+                z: [subPairs.map(p => p.z)]
+              }}, [item.origIdx]);
+
+              if (pct >= 1) {{
+                pct = 0;
+                idx3++;
+                setTimeout(step3D, 80);
+              }} else {{
+                setTimeout(step3D, 22);
+              }}
+            }}
+            setTimeout(step3D, 80);
+          }}
+
+          run3DCycle();
         }});
       }} else {{
         Plotly.newPlot(gd, fullData, layout, config).then(() => {{
