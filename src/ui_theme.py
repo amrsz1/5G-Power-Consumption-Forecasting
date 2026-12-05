@@ -13,14 +13,14 @@ import streamlit.components.v1 as components
 _PATCHED = False
 
 VIBRANT_PALETTE = [
-    "#0d9488",  # Teal
-    "#0284c7",  # Sky Blue
-    "#f97316",  # Vivid Orange
-    "#8b5cf6",  # Purple
-    "#ef4444",  # Coral Red
-    "#10b981",  # Emerald Green
-    "#f59e0b",  # Amber Gold
-    "#ec4899",  # Pink
+    "#0d9488",
+    "#0284c7",
+    "#f97316",
+    "#8b5cf6",
+    "#ef4444",
+    "#10b981",
+    "#f59e0b",
+    "#ec4899",
 ]
 
 CURRENCY_OPTIONS = [
@@ -283,7 +283,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
                 n_bars = len(d["x"])
                 m["color"] = [bar_palette[i % len(bar_palette)] for i in range(n_bars)]
             else:
-                m["color"] = col
+                m["color"] = bar_palette[idx % len(bar_palette)]
             m["line"] = dict(color="#ffffff", width=1.5)
 
         elif ttype in {"scatter", "scattergl", "scatter3d"}:
@@ -324,7 +324,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
     chart_mode = "static"
     if has_3d:
         chart_mode = "perspective_seq"
-    elif has_bar and len(clean_traces) <= 6:
+    elif has_bar and len(clean_traces) <= 8:
         chart_mode = "bar_seq"
     elif has_line and len(clean_traces) <= 8:
         chart_mode = "wave_seq"
@@ -375,6 +375,102 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
       z-index: 99999;
       pointer-events: none;
       box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }}
+    .smooth-bar-card {{
+      width: 100%;
+      height: 445px;
+      background: rgba(255,255,255,0.85);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px 24px 16px 24px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }}
+    .sb-title {{
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }}
+    .sb-plot-area {{
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      gap: 22px;
+      border-left: 2px solid #cbd5e1;
+      border-bottom: 2px solid #94a3b8;
+      padding: 36px 24px 0 24px;
+      position: relative;
+      background-image: linear-gradient(to top, rgba(203,213,225,0.35) 1px, transparent 1px);
+      background-size: 100% 25%;
+    }}
+    .sb-col {{
+      flex: 1;
+      max-width: 115px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+    }}
+    .sb-slot {{
+      width: 100%;
+      border: 1.8px dashed #94a3b8;
+      background: rgba(226, 232, 240, 0.25);
+      border-radius: 8px 8px 0 0;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      box-sizing: border-box;
+    }}
+    .sb-fill {{
+      width: 100%;
+      height: 0%;
+      border-radius: 6px 6px 0 0;
+      transition: none;
+    }}
+    .sb-val {{
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }}
+    .sb-labels {{
+      display: flex;
+      justify-content: space-around;
+      gap: 22px;
+      padding: 10px 24px 0 24px;
+    }}
+    .sb-lbl {{
+      flex: 1;
+      max-width: 115px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      transition: all 0.2s ease;
+    }}
+    .sb-col:hover + .sb-labels .sb-lbl,
+    .sb-lbl.active {{
+      color: #0284c7;
+      transform: scale(1.1);
+    }}
+    .sb-axis-caption {{
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #475569;
+      margin-top: 6px;
     }}
   </style>
 </head>
@@ -448,7 +544,132 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
         }}, delayMs);
       }}
 
-      if (mode === "wave_seq") {{
+      if (mode === "bar_seq") {{
+        // Flatten all bar items across single or multiple traces
+        const palette = ["#94a3b8", "#0284c7", "#f97316", "#8b5cf6", "#0d9488", "#10b981"];
+        const items = [];
+        fullData.forEach((tr, tIdx) => {{
+          const xs = tr.x || [];
+          const ys = tr.y || [];
+          const texts = tr.text || [];
+          const colors = (tr.marker && Array.isArray(tr.marker.color)) ? tr.marker.color : [];
+          xs.forEach((xVal, i) => {{
+            const yNum = Number(ys[i] || 0);
+            const rawTxt = texts[i] !== undefined && texts[i] !== "" ? String(texts[i]) : yNum.toFixed(2);
+            const barColor = colors[i] || (tr.marker && typeof tr.marker.color === "string" ? tr.marker.color : palette[items.length % palette.length]);
+            items.push({{
+              x: String(xVal),
+              y: isNaN(yNum) ? 0 : yNum,
+              label: rawTxt,
+              color: barColor
+            }});
+          }});
+        }});
+
+        const maxVal = Math.max(...items.map(it => it.y), 1);
+        const titleText = (layout.title && layout.title.text) ? layout.title.text : "";
+        const xAxisTitle = (layout.xaxis && layout.xaxis.title && layout.xaxis.title.text) ? layout.xaxis.title.text : "";
+        const yAxisTitle = (layout.yaxis && layout.yaxis.title && layout.yaxis.title.text) ? layout.yaxis.title.text : "";
+
+        gd.innerHTML = `
+          <div class="smooth-bar-card">
+            <div class="sb-title">${{titleText}} ${{yAxisTitle ? '<span style="font-size:12px;color:#64748b;font-weight:600;">(' + yAxisTitle + ')</span>' : ''}}</div>
+            <div class="sb-plot-area" id="${{div_id}}_plot"></div>
+            <div class="sb-labels" id="${{div_id}}_labels"></div>
+            ${{xAxisTitle ? '<div class="sb-axis-caption">' + xAxisTitle + '</div>' : ''}}
+          </div>
+        `;
+
+        const plotArea = document.getElementById(`${{div_id}}_plot`);
+        const labelsArea = document.getElementById(`${{div_id}}_labels`);
+        const fillEls = [];
+        const valEls = [];
+
+        items.forEach((it, idx) => {{
+          const pctHeight = it.y <= 0 ? 2 : Math.max(6, (it.y / maxVal) * 86);
+          const colDiv = document.createElement("div");
+          colDiv.className = "sb-col";
+
+          const slotDiv = document.createElement("div");
+          slotDiv.className = "sb-slot";
+          slotDiv.style.height = pctHeight + "%";
+
+          const valSpan = document.createElement("div");
+          valSpan.className = "sb-val";
+          valSpan.textContent = it.label;
+
+          const fillDiv = document.createElement("div");
+          fillDiv.className = "sb-fill";
+          fillDiv.style.background = it.color;
+
+          slotDiv.appendChild(valSpan);
+          slotDiv.appendChild(fillDiv);
+          colDiv.appendChild(slotDiv);
+          plotArea.appendChild(colDiv);
+
+          const lblDiv = document.createElement("div");
+          lblDiv.className = "sb-lbl";
+          lblDiv.textContent = it.x;
+          labelsArea.appendChild(lblDiv);
+
+          colDiv.addEventListener("mouseenter", () => {{
+            isHovered = true;
+            lblDiv.classList.add("active");
+          }});
+          colDiv.addEventListener("mouseleave", () => {{
+            isHovered = false;
+            lblDiv.classList.remove("active");
+          }});
+
+          fillEls.push(fillDiv);
+          valEls.push(valSpan);
+        }});
+
+        function runPureCssBarCycle() {{
+          fillEls.forEach(el => {{ el.style.height = "0%"; }});
+          valEls.forEach(el => {{ el.style.opacity = "0"; }});
+
+          let idx = 0;
+          let startTs = null;
+          const durationMs = 1500; // 1.5 full seconds smooth 60fps fill per bar
+
+          function animateFrame(ts) {{
+            if (idx >= items.length) {{
+              scheduleNextLoop(runPureCssBarCycle, 3800);
+              return;
+            }}
+
+            const item = items[idx];
+            if (item.y <= 0) {{
+              fillEls[idx].style.height = "100%";
+              valEls[idx].style.opacity = "1";
+              idx++;
+              startTs = null;
+              setTimeout(() => requestAnimationFrame(animateFrame), 350);
+              return;
+            }}
+
+            if (!startTs) startTs = ts;
+            const elapsed = ts - startTs;
+            const progress = Math.min(1, elapsed / durationMs);
+
+            fillEls[idx].style.height = (progress * 100).toFixed(2) + "%";
+
+            if (progress >= 1) {{
+              valEls[idx].style.opacity = "1";
+              idx++;
+              startTs = null;
+              setTimeout(() => requestAnimationFrame(animateFrame), 400);
+            }} else {{
+              requestAnimationFrame(animateFrame);
+            }}
+          }}
+
+          setTimeout(() => requestAnimationFrame(animateFrame), 250);
+        }}
+
+        runPureCssBarCycle();
+      }} else if (mode === "wave_seq") {{
         const palette = ["#0d9488", "#0284c7", "#f97316", "#8b5cf6", "#ef4444", "#10b981"];
         const initData = fullData.map((tr, i) => {{
           const c = Object.assign({{}}, tr);
@@ -565,144 +786,6 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
           }}
 
           runWaveCycle();
-        }});
-      }} else if (mode === "bar_seq") {{
-        // Render full target bars once, then directly animate SVG rect heights at 60 FPS from empty to target
-        let maxTarget = 0;
-        fullData.forEach(tr => {{
-          (tr.y || []).forEach(v => {{
-            const n = Number(v);
-            if (!isNaN(n) && n > maxTarget) maxTarget = n;
-          }});
-        }});
-        if (maxTarget > 0) {{
-          layout.yaxis = Object.assign({{}}, layout.yaxis || {{}}, {{
-            range: [0, maxTarget * 1.22],
-            autorange: false
-          }});
-        }}
-        layout.barmode = "overlay";
-
-        // Ghost empty bar containers showing the full target slot to be filled
-        const ghostTraces = fullData.map(tr => ({{
-          type: "bar",
-          x: tr.x || [],
-          y: tr.y || [],
-          showlegend: false,
-          hoverinfo: "skip",
-          marker: {{
-            color: "rgba(203, 213, 225, 0.22)",
-            line: {{ color: "#94a3b8", width: 1.5 }}
-          }}
-        }}));
-
-        const activeTraces = fullData.map(tr => {{
-          const c = Object.assign({{}}, tr);
-          const ys = tr.y || [];
-          c.text = tr.text || ys.map(v => Number(v).toFixed(2));
-          c.textposition = "outside";
-          c.cliponaxis = false;
-          c.textfont = {{ size: 12.5, color: "#0f172a", family: "Segoe UI, Inter, sans-serif" }};
-          return c;
-        }});
-
-        const ghostCount = ghostTraces.length;
-
-        Plotly.newPlot(gd, ghostTraces.concat(activeTraces), layout, config).then(() => {{
-          attachInteractions();
-
-          function getBarRectsAndTexts() {{
-            const traceGroups = gd.querySelectorAll(".barlayer .trace");
-            const activeGroups = Array.from(traceGroups).slice(ghostCount);
-            const perSlot = [];
-
-            activeGroups.forEach(g => {{
-              const rects = Array.from(g.querySelectorAll("path.point, rect.point"));
-              const texts = Array.from(g.querySelectorAll(".bartext"));
-              rects.forEach((el, idx) => {{
-                if (!perSlot[idx]) perSlot[idx] = [];
-                const dAttr = el.getAttribute("d") || "";
-                // Parse SVG path M x0,yBottom V yTop H x1 V yBottom Z
-                const nums = dAttr.match(/-?[0-9]*\.?[0-9]+/g);
-                if (nums && nums.length >= 6) {{
-                  const x0 = parseFloat(nums[0]);
-                  const yBottom = parseFloat(nums[1]);
-                  const yTop = parseFloat(nums[2]);
-                  const x1 = parseFloat(nums[3]);
-                  perSlot[idx].push({{
-                    el,
-                    x0,
-                    x1,
-                    yBottom,
-                    yTop,
-                    fullHeight: Math.abs(yBottom - yTop),
-                    textEl: texts[idx] || null
-                  }});
-                }}
-              }});
-            }});
-            return perSlot;
-          }}
-
-          function setBarFill(barObj, ratio) {{
-            const curTop = barObj.yBottom - (barObj.yBottom - barObj.yTop) * ratio;
-            const newD = `M${{barObj.x0}},${{barObj.yBottom}}V${{curTop}}H${{barObj.x1}}V${{barObj.yBottom}}Z`;
-            barObj.el.setAttribute("d", newD);
-            if (barObj.textEl) {{
-              barObj.textEl.style.opacity = ratio >= 1 ? "1" : "0";
-            }}
-          }}
-
-          function runSmoothSvgBarCycle() {{
-            const slots = getBarRectsAndTexts();
-            if (!slots.length) return;
-
-            // Reset all bars to empty (0 fill) and hide all numbers
-            slots.forEach(group => {{
-              group.forEach(b => setBarFill(b, 0));
-            }});
-
-            let sIdx = 0;
-            let startTime = null;
-            const fillDurationMs = 1500; // 1.5 seconds smooth fill per bar
-
-            function stepSlot(timestamp) {{
-              if (sIdx >= slots.length) {{
-                scheduleNextLoop(runSmoothSvgBarCycle, 3800);
-                return;
-              }}
-
-              const currentGroup = slots[sIdx];
-              const maxH = Math.max(...currentGroup.map(b => b.fullHeight), 0);
-
-              // If zero-height bar (e.g. Mode 0 = 0.00 kWh), reveal text and move on
-              if (maxH < 1) {{
-                currentGroup.forEach(b => setBarFill(b, 1));
-                sIdx++;
-                startTime = null;
-                setTimeout(() => requestAnimationFrame(stepSlot), 400);
-                return;
-              }}
-
-              if (!startTime) startTime = timestamp;
-              const elapsed = timestamp - startTime;
-              const ratio = Math.min(1, elapsed / fillDurationMs);
-
-              currentGroup.forEach(b => setBarFill(b, ratio));
-
-              if (ratio >= 1) {{
-                sIdx++;
-                startTime = null;
-                setTimeout(() => requestAnimationFrame(stepSlot), 450);
-              }} else {{
-                requestAnimationFrame(stepSlot);
-              }}
-            }}
-
-            setTimeout(() => requestAnimationFrame(stepSlot), 200);
-          }}
-
-          runSmoothSvgBarCycle();
         }});
       }} else if (mode === "box_seq") {{
         const orderedBoxes = fullData.map((tr, origIdx) => ({{
