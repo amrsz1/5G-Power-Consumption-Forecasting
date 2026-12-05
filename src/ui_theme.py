@@ -524,7 +524,8 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
 
               if (pIdx === 0 && sub === 0) {{
                 Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]] }}, [wIdx]);
-                Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]] }}, [leadIdx]);
+                const curColor = (tr.line && tr.line.color) || (tr.marker && tr.marker.color) || palette[wIdx % palette.length];
+              Plotly.restyle(gd, {{ x: [[xs[0]]], y: [[ys[0]]], "marker.color": [curColor] }}, [leadIdx]);
                 pIdx = stepJump;
                 setTimeout(stepWave, 24);
                 return;
