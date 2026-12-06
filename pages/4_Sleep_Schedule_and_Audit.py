@@ -128,21 +128,23 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
     )
 
     for ann in fig.layout.annotations:
-        ann.y = 1.15
+        ann.y = 1.16
         ann.font = dict(size=14, color="#0f172a", family="Segoe UI, Inter, sans-serif")
 
     fig.update_layout(
         title="<b>Phase 10 - Task 10.6: Automated Sleep Window & Mode Recommendation Engine</b>",
-        margin=dict(t=145, b=88, l=68, r=36),
+        margin=dict(t=155, b=88, l=68, r=36),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=1.01,
-            xanchor="right",
-            x=1.0,
-            bgcolor="rgba(255,255,255,0.92)",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
+            tracegroupgap=28,
+            bgcolor="rgba(255,255,255,0.95)",
             bordercolor="#cbd5e1",
             borderwidth=1,
+            font=dict(size=11),
         ),
     )
     return fig
@@ -203,7 +205,7 @@ def _build_sanity_audit_figure(
         go.Bar(
             x=ru_order,
             y=eda_means,
-            name="EDA Mean (kWh)",
+            name="EDA Mean",
             marker=dict(color="#0284c7", line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v:.2f}</b>" for v in eda_means],
             textposition="outside",
@@ -216,7 +218,7 @@ def _build_sanity_audit_figure(
         go.Bar(
             x=ru_order,
             y=sim_means,
-            name="Simulator Mean (kWh)",
+            name="Sim Mean",
             marker=dict(color="#f97316", line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v:.2f}</b>" for v in sim_means],
             textposition="outside",
@@ -262,7 +264,7 @@ def _build_sanity_audit_figure(
         go.Scatter(
             x=hours,
             y=raw_profile.tolist(),
-            name="EDA Diurnal Curve",
+            name="EDA Profile",
             mode="lines+markers",
             line=dict(color="#0284c7", width=2.6),
             marker=dict(size=6.5, color="#0284c7"),
@@ -275,7 +277,7 @@ def _build_sanity_audit_figure(
         go.Scatter(
             x=hours,
             y=sim_profile.tolist(),
-            name="Simulator Curve",
+            name="Sim Profile",
             mode="lines+markers",
             line=dict(color="#16a34a", width=2.6, dash="dash"),
             marker=dict(size=6.5, symbol="square", color="#16a34a"),
@@ -306,19 +308,20 @@ def _build_sanity_audit_figure(
     for ann in fig.layout.annotations:
         txt_s = str(ann.text or "")
         if "Sleep Window" not in txt_s:
-            ann.y = 1.17
+            ann.y = 1.22
             ann.font = dict(size=13.5, color="#0f172a", family="Segoe UI, Inter, sans-serif")
 
     fig.update_layout(
         title="<b>Phase 10 - Task 10.7: Physical & Logical Sanity Audit (EDA Consistency)</b>",
-        margin=dict(t=165, b=88, l=68, r=36),
+        margin=dict(t=180, b=88, l=68, r=36),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=1.02,
+            y=1.03,
             xanchor="center",
-            x=0.76,
-            bgcolor="rgba(255,255,255,0.94)",
+            x=0.5,
+            tracegroupgap=32,
+            bgcolor="rgba(255,255,255,0.95)",
             bordercolor="#cbd5e1",
             borderwidth=1,
             font=dict(size=11),
@@ -360,4 +363,4 @@ with tab2:
         st.dataframe(aud_df, use_container_width=True)
     st.subheader("EDA Empirical Consistency vs. Simulator Baseline")
     audit_fig = _build_sanity_audit_figure(rec_df, sum_df, aud_df)
-    _render_animated_plotly(audit_fig, key="task_10_7_sanity_audit_plotly")
+    _render_animated_plotly(audit_fig, key="task_10_7_sanity_audit_plotly", height=530)
