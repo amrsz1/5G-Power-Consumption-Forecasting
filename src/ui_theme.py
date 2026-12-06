@@ -279,12 +279,13 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
             m = d.setdefault("marker", {})
             m.pop("coloraxis", None)
             m.pop("colorscale", None)
-            if len(fig.data) == 1 and isinstance(d.get("x"), list):
-                n_bars = len(d["x"])
-                m["color"] = [bar_palette[i % len(bar_palette)] for i in range(n_bars)]
-            else:
-                m["color"] = bar_palette[idx % len(bar_palette)]
-            m["line"] = dict(color="#ffffff", width=1.5)
+            if "color" not in m or not m["color"]:
+                if len(fig.data) == 1 and isinstance(d.get("x"), list):
+                    n_bars = len(d["x"])
+                    m["color"] = [bar_palette[i % len(bar_palette)] for i in range(n_bars)]
+                else:
+                    m["color"] = bar_palette[idx % len(bar_palette)]
+            m.setdefault("line", dict(color="#ffffff", width=1.5))
 
         elif ttype in {"scatter", "scattergl", "scatter3d"}:
             l = d.setdefault("line", {})
@@ -568,57 +569,75 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
         });
       } else if (mode === "bar_seq") {
         let maxTarget = 0;
-        const barList = [];
-        const yAxisTitle = (layout.yaxis && layout.yaxis.title && layout.yaxis.title.text)
-          ? String(layout.yaxis.title.text)
-          : "";
-        const unitMatch = yAxisTitle.match(/\(([^)]+)\)/);
-        const axisUnit = unitMatch ? unitMatch[1].trim() : "";
+        const leftBars = [];
+        const rightBars = [];
 
         fullData.forEach((tr, tIdx) => {
           const ys = tr.y || [];
           const texts = tr.text || [];
-          const tpl = tr.texttemplate ? String(tr.texttemplate) : "";
-          const tplSuffix = tpl.replace(/%\{[^}]+\}/g, "").trim();
+          const isRightSubplot = String(tr.xaxis || "x") !== "x";
 
           ys.forEach((v, bIdx) => {
             const n = Number(v);
             if (!isNaN(n) && n > maxTarget) maxTarget = n;
 
-            let baseTxt = (texts[bIdx] !== undefined && texts[bIdx] !== null && String(texts[bIdx]).trim() !== "")
+            let rawTxt = (texts[bIdx] !== undefined && texts[bIdx] !== null)
               ? String(texts[bIdx]).trim()
-              : (isNaN(n) ? "" : n.toFixed(2));
+              : "";
+            const cleanTxt = rawTxt.replace(/<\/?b>/gi, "").trim();
+            const label = (!isNaN(n) && n > 0) ? (cleanTxt || n.toFixed(0)) : "";
 
-            let suffix = tplSuffix || axisUnit;
-            if (suffix && baseTxt && !baseTxt.endsWith(suffix)) {
-              baseTxt = suffix === "%" ? (baseTxt + "%") : (baseTxt + " " + suffix);
-            }
-
-            barList.push({
+            const entry = {
               tIdx: tIdx,
               bIdx: bIdx,
-              target: isNaN(n) ? 0 : n,
-              label: baseTxt
-            });
+              target: isNaN(n) || n < 0 ? 0 : n,
+              label: label,
+              isRight: isRightSubplot
+            };
+
+            if (isRightSubplot) {
+              rightBars.push(entry);
+            } else {
+              leftBars.push(entry);
+            }
           });
         });
 
+        const pairedSteps = [];
+        const maxLen = Math.max(leftBars.length, rightBars.length);
+        for (let i = 0; i < maxLen; i++) {
+          const batch = [];
+          if (i < leftBars.length) batch.push(leftBars[i]);
+          if (i < rightBars.length) batch.push(rightBars[i]);
+          pairedSteps.push(batch);
+        }
+
         if (maxTarget > 0) {
           layout.yaxis = Object.assign({}, layout.yaxis || {}, {
-            range: [0, maxTarget * 1.24],
+            range: [0, maxTarget * 1.22],
             autorange: false
           });
+          if (layout.yaxis2) {
+            layout.yaxis2 = Object.assign({}, layout.yaxis2 || {}, {
+              autorange: true
+            });
+          }
         }
 
         const initBars = fullData.map(tr => {
           const c = Object.assign({}, tr);
           const ys = tr.y || [];
+          const isRight = String(tr.xaxis || "x") !== "x";
           c.y = ys.map(() => 0);
           c.text = ys.map(() => "");
           c.texttemplate = "%{text}";
-          c.textposition = "outside";
+          c.textposition = isRight ? "inside" : "outside";
           c.cliponaxis = false;
-          c.textfont = { size: 12.5, color: "#0f172a", family: "Segoe UI, Inter, sans-serif" };
+          c.textfont = {
+            size: 12.5,
+            color: isRight ? "#ffffff" : "#0f172a",
+            family: "Segoe UI, Inter, sans-serif"
+          };
           return c;
         });
 
@@ -632,34 +651,29 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
             const curTxt = fullData.map(tr => (tr.y || []).map(() => ""));
             Plotly.restyle(gd, { y: curY, text: curTxt }, activeIndices);
 
-            let idx = 0;
+            let stepIdx = 0;
             let startTs = null;
-            const durationMs = 1500;
+            const durationMs = 550;
 
             function frameStep(ts) {
-              if (idx >= barList.length) {
-                scheduleNextLoop(runBarCycle, 3800);
+              if (stepIdx >= pairedSteps.length) {
+                scheduleNextLoop(runBarCycle, 3500);
                 return;
               }
 
-              const item = barList[idx];
-              if (item.target <= 0) {
-                curY[item.tIdx][item.bIdx] = 0;
-                curTxt[item.tIdx][item.bIdx] = item.label;
-                Plotly.restyle(gd, {
-                  y: curY.map(a => a.slice()),
-                  text: curTxt.map(a => a.slice())
-                }, activeIndices);
-                idx++;
-                startTs = null;
-                setTimeout(() => requestAnimationFrame(frameStep), 300);
-                return;
-              }
-
+              const batch = pairedSteps[stepIdx];
               if (!startTs) startTs = ts;
               const ratio = Math.min(1, (ts - startTs) / durationMs);
-              curY[item.tIdx][item.bIdx] = item.target * ratio;
-              curTxt[item.tIdx][item.bIdx] = ratio >= 1 ? item.label : "";
+
+              batch.forEach(item => {
+                if (item.target <= 0) {
+                  curY[item.tIdx][item.bIdx] = 0;
+                  curTxt[item.tIdx][item.bIdx] = "";
+                } else {
+                  curY[item.tIdx][item.bIdx] = item.target * ratio;
+                  curTxt[item.tIdx][item.bIdx] = ratio >= 1 ? item.label : "";
+                }
+              });
 
               Plotly.restyle(gd, {
                 y: curY.map(a => a.slice()),
@@ -667,15 +681,15 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None) -> None:
               }, activeIndices);
 
               if (ratio >= 1) {
-                idx++;
+                stepIdx++;
                 startTs = null;
-                setTimeout(() => requestAnimationFrame(frameStep), 350);
+                setTimeout(() => requestAnimationFrame(frameStep), 90);
               } else {
                 requestAnimationFrame(frameStep);
               }
             }
 
-            setTimeout(() => requestAnimationFrame(frameStep), 250);
+            setTimeout(() => requestAnimationFrame(frameStep), 150);
           }
 
           runBarCycle();
@@ -923,8 +937,13 @@ def _install_global_patches() -> None:
         return orig_plotly_chart(figure_or_data, *args, **kwargs)
 
     def patched_dataframe(data: Any = None, *args: Any, **kwargs: Any) -> Any:
-        if isinstance(data, pd.DataFrame) and len(data) <= 60:
-            render_styled_table(data)
+        if isinstance(data, pd.DataFrame):
+            if len(data) > 60:
+                st.markdown('<div class="tbl-scroll-box">', unsafe_allow_html=True)
+                render_styled_table(data)
+                st.markdown("</div>", unsafe_allow_html=True)
+            else:
+                render_styled_table(data)
             return None
         kwargs.setdefault("hide_index", True)
         kwargs.setdefault("use_container_width", True)
@@ -1228,6 +1247,12 @@ def apply_theme(page_title: Optional[str] = None, page_subtitle: str = "") -> No
             border-color: #0284c7 !important;
         }
 
+        .tbl-scroll-box {
+            max-height: 460px;
+            overflow-y: auto;
+            overflow-x: auto;
+            border-radius: 14px;
+        }
         .custom-tbl-wrap {
             width: 100%;
             border-radius: 14px;

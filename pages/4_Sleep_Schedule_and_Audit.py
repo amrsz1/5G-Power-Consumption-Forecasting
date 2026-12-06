@@ -20,8 +20,8 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
         rows=1,
         cols=2,
         subplot_titles=(
-            "A. Distribution of Lowest-Load Sleep Hours Across Stations",
-            "B. Recommended PS Mode Assignment by Hardware Type",
+            "<b>A. Distribution of Lowest-Load Sleep Hours Across Stations</b>",
+            "<b>B. Recommended PS Mode Assignment by Hardware Type</b>",
         ),
         horizontal_spacing=0.12,
     )
@@ -41,16 +41,20 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
 
     hours_x = list(range(24))
     hours_y = [hour_counts[h] for h in hours_x]
+    hour_colors = [
+        "#0d9488" if v >= 50 else ("#0284c7" if v >= 20 else ("#38bdf8" if v > 0 else "#cbd5e1"))
+        for v in hours_y
+    ]
 
     fig.add_trace(
         go.Bar(
             x=hours_x,
             y=hours_y,
             name="Stations Selecting Hour",
-            marker_color="#0d9488",
-            text=[str(v) if v > 0 else "" for v in hours_y],
+            marker=dict(color=hour_colors, line=dict(color="#ffffff", width=1.2)),
+            text=[f"<b>{v}</b>" if v > 0 else "" for v in hours_y],
             textposition="outside",
-            hovertemplate="Hour %{x:02d}:00<br>Stations: %{y}<extra></extra>",
+            hovertemplate="<b>Hour %{x:02d}:00</b><br>Stations: %{y}<extra></extra>",
         ),
         row=1,
         col=1,
@@ -86,10 +90,11 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
                     x=all_rus,
                     y=y_vals,
                     name=m_name,
-                    marker_color=m_color,
-                    text=[str(v) if v > 0 else "" for v in y_vals],
+                    marker=dict(color=m_color, line=dict(color="#ffffff", width=1.2)),
+                    text=[f"<b>{v}</b>" if v > 0 else "" for v in y_vals],
                     textposition="inside",
-                    hovertemplate=f"{m_name}<br>Hardware: %{{x}}<br>Stations: %{{y}}<extra></extra>",
+                    insidetextanchor="middle",
+                    hovertemplate=f"<b>{m_name}</b><br>Hardware: %{{x}}<br>Stations: %{{y}}<extra></extra>",
                 ),
                 row=1,
                 col=2,
@@ -97,13 +102,28 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
 
         fig.update_layout(barmode="stack")
 
-    fig.update_xaxes(title_text="Hour of Day (00:00 - 23:00)", dtick=2, row=1, col=1)
-    fig.update_yaxes(title_text="Number of Base Stations", row=1, col=1)
-    fig.update_xaxes(title_text="Hardware RU Type", row=1, col=2)
-    fig.update_yaxes(title_text="Number of Base Stations", row=1, col=2)
+    fig.update_xaxes(title_text="<b>Hour of Day (00:00 - 23:00)</b>", dtick=2, row=1, col=1)
+    fig.update_yaxes(title_text="<b>Number of Base Stations</b>", row=1, col=1)
+    fig.update_xaxes(title_text="<b>Hardware RU Type</b>", row=1, col=2)
+    fig.update_yaxes(title_text="<b>Number of Base Stations</b>", row=1, col=2)
+
+    for ann in fig.layout.annotations:
+        ann.y = 1.04
+        ann.font = dict(size=14, color="#0f172a", family="Segoe UI, Inter, sans-serif")
+
     fig.update_layout(
-        title="Phase 10 - Task 10.6: Automated Sleep Window & Mode Recommendation Engine",
-        legend=dict(orientation="h", yanchor="bottom", y=1.06, xanchor="right", x=1.0),
+        title="<b>Phase 10 - Task 10.6: Automated Sleep Window & Mode Recommendation Engine</b>",
+        margin=dict(t=135, b=88, l=68, r=36),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.13,
+            xanchor="right",
+            x=1.0,
+            bgcolor="rgba(255,255,255,0.92)",
+            bordercolor="#cbd5e1",
+            borderwidth=1,
+        ),
     )
     return fig
 
