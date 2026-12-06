@@ -280,22 +280,19 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
             m = d.setdefault("marker", {})
             m.pop("coloraxis", None)
             m.pop("colorscale", None)
-            if "color" not in m or not m["color"]:
-                if len(fig.data) == 1 and isinstance(d.get("x"), list):
-                    n_bars = len(d["x"])
-                    m["color"] = [bar_palette[i % len(bar_palette)] for i in range(n_bars)]
-                else:
-                    m["color"] = bar_palette[idx % len(bar_palette)]
-            m.setdefault("line", dict(color="#ffffff", width=1.4))
+            if len(fig.data) == 1 and isinstance(d.get("x"), list):
+                n_bars = len(d["x"])
+                m["color"] = [bar_palette[i % len(bar_palette)] for i in range(n_bars)]
+            else:
+                m["color"] = bar_palette[idx % len(bar_palette)]
+            m["line"] = dict(color="#ffffff", width=1.4)
 
         elif ttype in {"scatter", "scattergl", "scatter3d"}:
             l = d.setdefault("line", {})
             m = d.setdefault("marker", {})
-            if "color" not in l or not l["color"]:
-                l["color"] = col
-            if "color" not in m or not m["color"]:
-                m["color"] = col
-            if d.get("fill") and d.get("fill") != "none" and not d.get("fillcolor"):
+            l["color"] = col
+            m["color"] = col
+            if d.get("fill") and d.get("fill") != "none":
                 d["fillcolor"] = col + "33"
 
         clean_traces.append(d)
@@ -463,9 +460,11 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
         const initData = fullData.map((tr, i) => {
           const c = Object.assign({}, tr);
           const xs = tr.x || [];
+          const baseColor = palette[i % palette.length];
           if (String(tr.mode || "") === "markers") {
             c.x = xs;
             c.y = tr.y || [];
+            c.marker = Object.assign({}, tr.marker || {}, { color: baseColor });
             return c;
           }
           c.x = [];
@@ -473,7 +472,6 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
           c.fill = "none";
           const isLong = xs.length > 80;
           c.mode = isLong ? "lines" : (tr.mode || "lines+markers");
-          const baseColor = (tr.line && tr.line.color) || (tr.marker && tr.marker.color) || palette[i % palette.length];
           c.line = Object.assign({}, tr.line || {}, { color: baseColor, width: isLong ? 2.2 : 2.8 });
           if (!isLong && String(c.mode).includes("markers")) {
             c.marker = Object.assign({}, tr.marker || {}, {
@@ -819,6 +817,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
           runBoxCycle();
         });
       } else if (mode === "scatter_seq") {
+        const palette = ["#0d9488", "#0284c7", "#f97316", "#8b5cf6", "#10b981", "#f59e0b"];
         const orderedTraces = fullData.map((tr, origIdx) => {
           const pairs = (tr.x || []).map((xv, i) => ({
             x: xv,
@@ -830,14 +829,16 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
             orig: tr,
             meanY: getMeanValue(tr.y),
             xs: pairs.map(p => p.x),
-            ys: pairs.map(p => p.y)
+            ys: pairs.map(p => p.y),
+            color: palette[origIdx % palette.length]
           };
         }).sort((a, b) => a.meanY - b.meanY);
 
-        const initScatter = fullData.map(tr => {
+        const initScatter = fullData.map((tr, i) => {
           const c = Object.assign({}, tr);
           c.x = [];
           c.y = [];
+          c.marker = Object.assign({}, tr.marker || {}, { color: palette[i % palette.length] });
           return c;
         });
 
