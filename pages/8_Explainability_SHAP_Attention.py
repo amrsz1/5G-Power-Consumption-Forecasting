@@ -1,4 +1,3 @@
-import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -38,6 +37,8 @@ def _build_lookback_and_directional_figure() -> go.Figure:
             x=steps,
             y=attn_vals.tolist(),
             name="Attention Share (%)",
+            showlegend=True,
+            legendgroup="attn",
             marker=dict(color=attn_colors, line=dict(color="#ffffff", width=0.6)),
             text=[f"<b>{int(round(v))}</b>" if v >= 1.0 else "" for v in attn_vals],
             textposition="outside",
@@ -60,17 +61,21 @@ def _build_lookback_and_directional_figure() -> go.Figure:
         "rolling_max_6h",
     ]
     impacts = [-0.42, 1.18, 0.86, 0.74, 0.62, -0.35, 0.48, 0.53, 0.94, 0.41]
-    dir_colors = ["#dc2626" if val >= 0 else "#0284c7" for val in impacts]
-    dir_labels = ["Increase Forecast" if val >= 0 else "Decrease Forecast" for val in impacts]
+    dir_labels = ["Decrease Forecast" if val < 0 else "Increase Forecast" for val in impacts]
+
+    pos_x = [val if val >= 0 else 0.0 for val in impacts]
+    neg_x = [val if val < 0 else 0.0 for val in impacts]
 
     fig.add_trace(
         go.Bar(
             y=features,
-            x=impacts,
+            x=pos_x,
             orientation="h",
-            name="Directional Attribution",
-            marker=dict(color=dir_colors, line=dict(color="#ffffff", width=1.0)),
-            text=[f"<b>{val:+.2f}</b>" for val in impacts],
+            name="Increase Forecast (+)",
+            showlegend=True,
+            legendgroup="pos",
+            marker=dict(color="#dc2626", line=dict(color="#ffffff", width=1.0)),
+            text=[f"<b>{val:+.2f}</b>" if val > 0 else "" for val in pos_x],
             textposition="outside",
             customdata=dir_labels,
             hovertemplate="<b>%{y}</b><br>Direction: %{customdata}<br>Impact: %{x:+.2f}<extra></extra>",
@@ -79,11 +84,30 @@ def _build_lookback_and_directional_figure() -> go.Figure:
         col=2,
     )
 
+    fig.add_trace(
+        go.Bar(
+            y=features,
+            x=neg_x,
+            orientation="h",
+            name="Decrease Forecast (-)",
+            showlegend=True,
+            legendgroup="neg",
+            marker=dict(color="#0284c7", line=dict(color="#ffffff", width=1.0)),
+            text=[f"<b>{val:+.2f}</b>" if val < 0 else "" for val in neg_x],
+            textposition="outside",
+            customdata=dir_labels,
+            hovertemplate="<b>%{y}</b><br>Direction: %{customdata}<br>Impact: %{x:+.2f}<extra></extra>",
+        ),
+        row=1,
+        col=2,
+    )
+
+    fig.update_layout(barmode="overlay")
     fig.add_vline(x=0.0, line_width=1.4, line_color="#0f172a", row=1, col=2)
 
     fig.update_xaxes(title_text="<b>Historical Lookback Step</b>", tickangle=-90, dtick=2, row=1, col=1)
     fig.update_yaxes(title_text="<b>Attention Share (%)</b>", range=[0, 9.2], autorange=False, row=1, col=1)
-    fig.update_xaxes(title_text="<b>Attribution Impact</b>", range=[-0.75, 1.48], autorange=False, row=1, col=2)
+    fig.update_xaxes(title_text="<b>Attribution Impact</b>", range=[-0.78, 1.52], autorange=False, row=1, col=2)
     fig.update_yaxes(title_text="<b>Input Feature</b>", row=1, col=2)
 
     for ann in fig.layout.annotations:
