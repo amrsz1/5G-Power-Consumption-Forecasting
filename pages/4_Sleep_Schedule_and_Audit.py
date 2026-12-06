@@ -15,7 +15,7 @@ SIM_DIR = os.path.join("reports", "energy_simulator")
 RESULTS_DIR = "results"
 
 
-def _build_sleep_plotly_figure(rec_df: pd.DataFrame, sum_df: pd.DataFrame | None = None) -> go.Figure:
+def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
     fig = make_subplots(
         rows=1,
         cols=2,
@@ -27,19 +27,10 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame, sum_df: pd.DataFrame | None
     )
 
     hour_counts = {h: 0 for h in range(24)}
-    for _, row in rec_df.iterrows():
-        raw_hours = ""
-        for col in ["Selected_Hours", "Sleep_Hours", "Lowest_Load_Hours", "Recommended_Hours", "Hours"]:
-            if col in rec_df.columns and pd.notna(row[col]):
-                raw_hours = str(row[col])
-                break
-        if not raw_hours:
-            for val in row.values:
-                s = str(val)
-                if re.search(r"\b([01]?\d|2[0-3])\b", s) and ("," in s or "-" in s or ":" in s):
-                    raw_hours = s
-                    break
+    hours_col = "lowest_load_hours" if "lowest_load_hours" in rec_df.columns else None
 
+    for _, row in rec_df.iterrows():
+        raw_hours = str(row[hours_col]) if hours_col and pd.notna(row[hours_col]) else ""
         found_hours = set()
         for tok in re.findall(r"\b([01]?\d|2[0-3])(?::\d{2})?\b", raw_hours):
             h_int = int(tok)
@@ -65,8 +56,8 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame, sum_df: pd.DataFrame | None
         col=1,
     )
 
-    ru_col = next((c for c in ["RU_Type", "Hardware_Type", "Hardware_RU", "RU"] if c in rec_df.columns), None)
-    mode_col = next((c for c in ["Recommended_Mode", "PS_Mode", "Sleep_Mode", "Mode"] if c in rec_df.columns), None)
+    ru_col = "ru_type" if "ru_type" in rec_df.columns else None
+    mode_col = "recommended_mode" if "recommended_mode" in rec_df.columns else None
 
     if ru_col and mode_col:
         ru_order = ["Macro_RRU_High", "Macro_RRU_Low", "Massive_MIMO_AAU", "Micro_Cell"]
@@ -96,6 +87,8 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame, sum_df: pd.DataFrame | None
                     y=y_vals,
                     name=m_name,
                     marker_color=m_color,
+                    text=[str(v) if v > 0 else "" for v in y_vals],
+                    textposition="inside",
                     hovertemplate=f"{m_name}<br>Hardware: %{{x}}<br>Stations: %{{y}}<extra></extra>",
                 ),
                 row=1,
@@ -133,7 +126,7 @@ with tab1:
         st.subheader("Station-by-Station Recommended Sleep Hours")
         st.dataframe(rec_df, use_container_width=True)
         st.subheader("Distribution of Lowest-Load Sleep Hours & Mode Assignments")
-        sleep_fig = _build_sleep_plotly_figure(rec_df, sum_df)
+        sleep_fig = _build_sleep_plotly_figure(rec_df)
         _render_animated_plotly(sleep_fig, key="task_10_6_sleep_plotly")
 
 with tab2:
