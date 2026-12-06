@@ -500,7 +500,7 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
             });
 
             let stepPos = 0;
-            const stepJump = maxPts > 80 ? Math.max(1, Math.ceil(maxPts / 45)) : 1;
+            const stepJump = maxPts > 60 ? Math.max(2, Math.ceil(maxPts / 24)) : 2;
 
             function stepParallel() {
               if (stepPos >= maxPts) {
@@ -527,10 +527,10 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
               });
 
               stepPos += stepJump;
-              setTimeout(stepParallel, 24);
+              setTimeout(stepParallel, 14);
             }
 
-            setTimeout(stepParallel, 100);
+            setTimeout(stepParallel, 60);
           }
 
           runWaveCycle();
@@ -648,36 +648,57 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
           runBarCycle();
         });
       } else if (mode === "hbar_seq") {
-        const barEntries = [];
+        const vEntries = [];
+        const hEntries = [];
+
         fullData.forEach((tr, tIdx) => {
-          if (String(tr.orientation || "v").toLowerCase() !== "h") return;
-          const xs = tr.x || [];
+          const isH = String(tr.orientation || "v").toLowerCase() === "h";
+          const vals = isH ? (tr.x || []) : (tr.y || []);
           const texts = tr.text || [];
-          xs.forEach((v, bIdx) => {
+
+          vals.forEach((v, bIdx) => {
             const n = Number(v);
             let rawTxt = (texts[bIdx] !== undefined && texts[bIdx] !== null)
               ? String(texts[bIdx]).trim()
               : "";
             const cleanTxt = rawTxt.replace(/<\/?b>/gi, "").trim();
-            barEntries.push({
+            const entry = {
               tIdx: tIdx,
               bIdx: bIdx,
               target: isNaN(n) ? 0 : n,
-              label: !isNaN(n) && Math.abs(n) > 0 ? (cleanTxt || n.toFixed(3)) : ""
-            });
+              label: !isNaN(n) && Math.abs(n) > 0 ? (cleanTxt || n.toFixed(2)) : "",
+              isH: isH
+            };
+            if (isH) {
+              hEntries.push(entry);
+            } else {
+              vEntries.push(entry);
+            }
           });
         });
 
+        const totalSteps = Math.max(vEntries.length, hEntries.length);
+        const pairedHBars = [];
+        for (let i = 0; i < totalSteps; i++) {
+          const batch = [];
+          if (i < vEntries.length) batch.push(vEntries[i]);
+          if (i < hEntries.length) batch.push(hEntries[i]);
+          pairedHBars.push(batch);
+        }
+
         const initHBars = fullData.map(tr => {
           const c = Object.assign({}, tr);
-          if (String(tr.orientation || "v").toLowerCase() === "h") {
-            const xs = tr.x || [];
-            c.x = xs.map(() => 0);
-            c.text = xs.map(() => "");
-            c.texttemplate = "%{text}";
-            c.textposition = tr.textposition || "outside";
-            c.cliponaxis = false;
+          const isH = String(tr.orientation || "v").toLowerCase() === "h";
+          const len = isH ? (tr.x || []).length : (tr.y || []).length;
+          if (isH) {
+            c.x = new Array(len).fill(0);
+          } else {
+            c.y = new Array(len).fill(0);
           }
+          c.text = new Array(len).fill("");
+          c.texttemplate = "%{text}";
+          c.textposition = tr.textposition || "outside";
+          c.cliponaxis = false;
           return c;
         });
 
@@ -690,41 +711,54 @@ def _render_animated_plotly(fig: go.Figure, key: Optional[str] = None, height: i
             const curX = fullData.map(tr =>
               String(tr.orientation || "v").toLowerCase() === "h" ? (tr.x || []).map(() => 0) : (tr.x || [])
             );
-            const curTxt = fullData.map(tr =>
-              String(tr.orientation || "v").toLowerCase() === "h" ? (tr.x || []).map(() => "") : (tr.text || [])
+            const curY = fullData.map(tr =>
+              String(tr.orientation || "v").toLowerCase() === "h" ? (tr.y || []) : (tr.y || []).map(() => 0)
             );
-            Plotly.restyle(gd, { x: curX, text: curTxt }, activeIndices);
+            const curTxt = fullData.map(tr => {
+              const isH = String(tr.orientation || "v").toLowerCase() === "h";
+              const len = isH ? (tr.x || []).length : (tr.y || []).length;
+              return new Array(len).fill("");
+            });
+            Plotly.restyle(gd, { x: curX, y: curY, text: curTxt }, activeIndices);
 
-            let idx = 0;
+            let stepIdx = 0;
             let startTs = null;
-            const durationMs = 450;
+            const durationMs = 260;
 
             function frameStep(ts) {
-              if (idx >= barEntries.length) {
+              if (stepIdx >= pairedHBars.length) {
                 scheduleNextLoop(runHBarCycle, 3600);
                 return;
               }
-              const item = barEntries[idx];
+              const batch = pairedHBars[stepIdx];
               if (!startTs) startTs = ts;
               const ratio = Math.min(1, (ts - startTs) / durationMs);
-              curX[item.tIdx][item.bIdx] = item.target * ratio;
-              curTxt[item.tIdx][item.bIdx] = ratio >= 1 ? item.label : "";
+
+              batch.forEach(item => {
+                if (item.isH) {
+                  curX[item.tIdx][item.bIdx] = item.target * ratio;
+                } else {
+                  curY[item.tIdx][item.bIdx] = item.target * ratio;
+                }
+                curTxt[item.tIdx][item.bIdx] = ratio >= 1 ? item.label : "";
+              });
 
               Plotly.restyle(gd, {
                 x: curX.map(a => a.slice()),
+                y: curY.map(a => a.slice()),
                 text: curTxt.map(a => a.slice())
               }, activeIndices);
 
               if (ratio >= 1) {
-                idx++;
+                stepIdx++;
                 startTs = null;
-                setTimeout(() => requestAnimationFrame(frameStep), 65);
+                setTimeout(() => requestAnimationFrame(frameStep), 30);
               } else {
                 requestAnimationFrame(frameStep);
               }
             }
 
-            setTimeout(() => requestAnimationFrame(frameStep), 140);
+            setTimeout(() => requestAnimationFrame(frameStep), 120);
           }
 
           runHBarCycle();
