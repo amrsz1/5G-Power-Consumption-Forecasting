@@ -34,14 +34,6 @@ def _build_pr_benchmark_figure() -> go.Figure:
     hybrid_cat = [0.746, 0.578, 0.667]
     iforest_cat = [0.208, 0.078, 0.049]
 
-    for csv_name in ["task_9_6_anomaly_benchmark_metrics.csv", "anomaly_benchmark_metrics.csv"]:
-        p = os.path.join(RESULTS_DIR, csv_name)
-        if os.path.exists(p):
-            df_b = pd.read_csv(p)
-            if "metric" in df_b.columns and "hybrid_f1" in df_b.columns:
-                pass
-            break
-
     fig.add_trace(
         go.Bar(
             x=metrics,
@@ -363,9 +355,3 @@ with tab4:
     _render_animated_plotly(case1_fig, key="task_9_7_case1_plotly", height=510)
     case2_fig = _build_annotated_case_figure(2)
     _render_animated_plotly(case2_fig, key="task_9_7_case2_plotly", height=510)
-        if os.path.exists(gal_png):
-            st.image(gal_png, caption="Point, Contextual & Collective Anomaly Gallery", use_container_width=True)
-
-
-if __name__ == "__main__":
-    main()
