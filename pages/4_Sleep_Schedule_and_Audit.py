@@ -41,6 +41,8 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
 
     hours_x = list(range(24))
     hours_y = [hour_counts[h] for h in hours_x]
+    max_left_y = max(hours_y) if hours_y else 10
+
     hour_colors = [
         "#0d9488" if v >= 50 else ("#0284c7" if v >= 20 else ("#38bdf8" if v > 0 else "#cbd5e1"))
         for v in hours_y
@@ -62,12 +64,20 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
 
     ru_col = "ru_type" if "ru_type" in rec_df.columns else None
     mode_col = "recommended_mode" if "recommended_mode" in rec_df.columns else None
+    max_right_y = 10
 
     if ru_col and mode_col:
         ru_order = ["Macro_RRU_High", "Macro_RRU_Low", "Massive_MIMO_AAU", "Micro_Cell"]
         present_rus = [r for r in ru_order if r in rec_df[ru_col].astype(str).unique()]
         extra_rus = [r for r in rec_df[ru_col].astype(str).unique() if r not in present_rus]
         all_rus = present_rus + extra_rus
+
+        stacked_totals = [
+            int((rec_df[ru_col].astype(str) == r_name).sum())
+            for r_name in all_rus
+        ]
+        if stacked_totals:
+            max_right_y = max(stacked_totals)
 
         modes = sorted(rec_df[mode_col].dropna().astype(str).unique())
         mode_colors = {
@@ -103,21 +113,33 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
         fig.update_layout(barmode="stack")
 
     fig.update_xaxes(title_text="<b>Hour of Day (00:00 - 23:00)</b>", dtick=2, row=1, col=1)
-    fig.update_yaxes(title_text="<b>Number of Base Stations</b>", row=1, col=1)
+    fig.update_yaxes(
+        title_text="<b>Number of Base Stations</b>",
+        range=[0, max_left_y * 1.18],
+        autorange=False,
+        row=1,
+        col=1,
+    )
     fig.update_xaxes(title_text="<b>Hardware RU Type</b>", row=1, col=2)
-    fig.update_yaxes(title_text="<b>Number of Base Stations</b>", row=1, col=2)
+    fig.update_yaxes(
+        title_text="<b>Number of Base Stations</b>",
+        range=[0, max_right_y * 1.18],
+        autorange=False,
+        row=1,
+        col=2,
+    )
 
     for ann in fig.layout.annotations:
-        ann.y = 1.04
+        ann.y = 1.15
         ann.font = dict(size=14, color="#0f172a", family="Segoe UI, Inter, sans-serif")
 
     fig.update_layout(
         title="<b>Phase 10 - Task 10.6: Automated Sleep Window & Mode Recommendation Engine</b>",
-        margin=dict(t=135, b=88, l=68, r=36),
+        margin=dict(t=145, b=88, l=68, r=36),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=1.13,
+            y=1.01,
             xanchor="right",
             x=1.0,
             bgcolor="rgba(255,255,255,0.92)",
