@@ -2,7 +2,6 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
 from src.ui_theme import _render_animated_plotly, apply_brand_theme
 
@@ -147,104 +146,41 @@ def _load_or_build_anomaly_events() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _build_pr_benchmark_figure() -> go.Figure:
-    fig = make_subplots(
-        rows=1,
-        cols=2,
-        subplot_titles=(
-            "<b>A. Overall Detection Performance Comparison</b>",
-            "<b>B. F1-Score Breakdown by Anomaly Category</b>",
-        ),
-        horizontal_spacing=0.14,
-    )
-
+def _build_overall_pr_figure() -> go.Figure:
     metrics = ["Precision", "Recall", "F1-Score", "PR-AUC"]
     hybrid_scores = [0.793, 0.824, 0.808, 0.881]
     iforest_scores = [0.184, 0.319, 0.233, 0.136]
 
-    cats = ["POINT", "CONTEXTUAL", "COLLECTIVE"]
-    hybrid_cat = [0.746, 0.578, 0.667]
-    iforest_cat = [0.208, 0.078, 0.049]
-
+    fig = go.Figure()
     fig.add_trace(
         go.Bar(
             x=metrics,
             y=hybrid_scores,
-            name="Hybrid Score",
+            name="Hybrid Detector",
             marker=dict(color="#16a34a", line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v:.3f}</b>" for v in hybrid_scores],
             textposition="outside",
             hovertemplate="<b>Hybrid Residual Detector</b><br>Metric: %{x}<br>Score: %{y:.3f}<extra></extra>",
-        ),
-        row=1,
-        col=1,
+        )
     )
     fig.add_trace(
         go.Bar(
             x=metrics,
             y=iforest_scores,
-            name="IForest Score",
+            name="Isolation Forest",
             marker=dict(color="#7c3aed", line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v:.3f}</b>" for v in iforest_scores],
             textposition="outside",
             hovertemplate="<b>Isolation Forest (Baseline)</b><br>Metric: %{x}<br>Score: %{y:.3f}<extra></extra>",
-        ),
-        row=1,
-        col=1,
-    )
-
-    fig.add_trace(
-        go.Bar(
-            x=cats,
-            y=hybrid_cat,
-            name="Hybrid F1",
-            marker=dict(color="#0284c7", line=dict(color="#ffffff", width=1.2)),
-            text=[f"<b>{v:.3f}</b>" for v in hybrid_cat],
-            textposition="outside",
-            hovertemplate="<b>Hybrid Residual Detector</b><br>Category: %{x}<br>F1: %{y:.3f}<extra></extra>",
-        ),
-        row=1,
-        col=2,
-    )
-    fig.add_trace(
-        go.Bar(
-            x=cats,
-            y=iforest_cat,
-            name="IForest F1",
-            marker=dict(color="#f97316", line=dict(color="#ffffff", width=1.2)),
-            text=[f"<b>{v:.3f}</b>" for v in iforest_cat],
-            textposition="outside",
-            hovertemplate="<b>Isolation Forest (Baseline)</b><br>Category: %{x}<br>F1: %{y:.3f}<extra></extra>",
-        ),
-        row=1,
-        col=2,
+        )
     )
 
     fig.update_layout(barmode="group")
-    fig.update_xaxes(title_text="<b>Evaluation Metric</b>", row=1, col=1)
-    fig.update_yaxes(
-        title_text="<b>Score (0.0 - 1.0) - Higher is Better</b>",
-        range=[0, 1.05],
-        autorange=False,
-        row=1,
-        col=1,
-    )
-    fig.update_xaxes(title_text="<b>Anomaly Category</b>", row=1, col=2)
-    fig.update_yaxes(
-        title_text="<b>F1-Score - Higher is Better</b>",
-        range=[0, 0.92],
-        autorange=False,
-        row=1,
-        col=2,
-    )
-
-    for ann in fig.layout.annotations:
-        ann.y = 1.18
-        ann.font = dict(size=14, color="#0f172a", family="Segoe UI, Inter, sans-serif")
-
+    fig.update_xaxes(title_text="<b>Evaluation Metric</b>")
+    fig.update_yaxes(title_text="<b>Score (0.0 - 1.0) - Higher is Better</b>", range=[0, 1.05], autorange=False)
     fig.update_layout(
-        title="<b>Phase 9 - Task 9.6: Precision, Recall, and F1-Score Evaluation</b>",
-        margin=dict(t=165, b=88, l=68, r=36),
+        title="<b>A. Overall Detection Performance Comparison</b>",
+        margin=dict(t=130, b=88, l=68, r=32),
         legend=dict(
             orientation="h",
             yanchor="bottom",
@@ -260,22 +196,57 @@ def _build_pr_benchmark_figure() -> go.Figure:
     return fig
 
 
-def _build_annotated_case_figure(case_num: int) -> go.Figure:
-    fig = make_subplots(
-        rows=1,
-        cols=2,
-        column_widths=[0.64, 0.36],
-        subplot_titles=(
-            (
-                "<b>Case 1: High-Magnitude Power Spike Anomaly - Station: BS_057 (Micro_Cell) | Date: 2025-02-01</b>"
-                if case_num == 1
-                else "<b>Case 2: Sudden Power Drop / Under-Consumption Anomaly - Station: BS_074 (Massive_MIMO_AAU) | Date: 2025-01-04</b>"
-            ),
-            "<b>Residual & Threshold Breach Profile</b>",
-        ),
-        horizontal_spacing=0.11,
+def _build_category_f1_figure() -> go.Figure:
+    cats = ["POINT", "CONTEXTUAL", "COLLECTIVE"]
+    hybrid_cat = [0.746, 0.578, 0.667]
+    iforest_cat = [0.208, 0.078, 0.049]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=cats,
+            y=hybrid_cat,
+            name="Hybrid F1",
+            marker=dict(color="#0284c7", line=dict(color="#ffffff", width=1.2)),
+            text=[f"<b>{v:.3f}</b>" for v in hybrid_cat],
+            textposition="outside",
+            hovertemplate="<b>Hybrid Residual Detector</b><br>Category: %{x}<br>F1: %{y:.3f}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            x=cats,
+            y=iforest_cat,
+            name="IForest F1",
+            marker=dict(color="#f97316", line=dict(color="#ffffff", width=1.2)),
+            text=[f"<b>{v:.3f}</b>" for v in iforest_cat],
+            textposition="outside",
+            hovertemplate="<b>Isolation Forest (Baseline)</b><br>Category: %{x}<br>F1: %{y:.3f}<extra></extra>",
+        )
     )
 
+    fig.update_layout(barmode="group")
+    fig.update_xaxes(title_text="<b>Anomaly Category</b>")
+    fig.update_yaxes(title_text="<b>F1-Score - Higher is Better</b>", range=[0, 0.92], autorange=False)
+    fig.update_layout(
+        title="<b>B. F1-Score Breakdown by Anomaly Category</b>",
+        margin=dict(t=130, b=88, l=68, r=32),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
+            bgcolor="rgba(255,255,255,0.95)",
+            bordercolor="#cbd5e1",
+            borderwidth=1,
+            font=dict(size=11),
+        ),
+    )
+    return fig
+
+
+def _get_case_arrays(case_num: int):
     hours = list(range(24))
     timestamps = [f"{h:02d}:00" for h in hours]
 
@@ -296,6 +267,7 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
         y_main_range = [0.0, 5.2]
         res_range = [-2.2, 2.2]
         thresh_val = 1.05
+        header_txt = "Case 1: High-Magnitude Power Spike Anomaly - Station: BS_057 (Micro_Cell) | Date: 2025-02-01"
     else:
         forecast = np.array([
             13.6, 13.4, 13.7, 13.9, 14.1, 14.3, 14.5, 14.2,
@@ -313,11 +285,17 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
         y_main_range = [7.5, 18.8]
         res_range = [-4.2, 4.2]
         thresh_val = -2.2
+        header_txt = "Case 2: Sudden Power Drop / Under-Consumption Anomaly - Station: BS_074 (Massive_MIMO_AAU) | Date: 2025-01-04"
 
-    residuals = observed - forecast
+    return hours, timestamps, forecast, sigma, observed, spike_idx, drop_idx, y_main_range, res_range, thresh_val, header_txt
+
+
+def _build_case_series_figure(case_num: int) -> go.Figure:
+    hours, _, forecast, sigma, observed, spike_idx, drop_idx, y_main_range, _, _, header_txt = _get_case_arrays(case_num)
     upper_band = forecast + 3.0 * sigma
     lower_band = np.maximum(0.0, forecast - 3.0 * sigma)
 
+    fig = go.Figure()
     fig.add_trace(
         go.Scatter(
             x=hours + hours[::-1],
@@ -327,9 +305,7 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             line=dict(color="rgba(34, 197, 94, 0.0)"),
             name="+/-3 sigma",
             hoverinfo="skip",
-        ),
-        row=1,
-        col=1,
+        )
     )
     fig.add_trace(
         go.Scatter(
@@ -339,9 +315,7 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             mode="lines",
             line=dict(color="#16a34a", width=2.4, dash="dash"),
             hovertemplate="<b>Hour %{x:02d}:00</b><br>Forecast: %{y:.2f} kWh<extra></extra>",
-        ),
-        row=1,
-        col=1,
+        )
     )
     fig.add_trace(
         go.Scatter(
@@ -352,9 +326,7 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             line=dict(color="#0284c7", width=2.6),
             marker=dict(size=6, color="#0284c7"),
             hovertemplate="<b>Hour %{x:02d}:00</b><br>Observed: %{y:.2f} kWh<extra></extra>",
-        ),
-        row=1,
-        col=1,
+        )
     )
 
     if spike_idx:
@@ -368,9 +340,7 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
                 text=["<b>SPIKE Z=+4.2</b>"],
                 textposition="top center",
                 hovertemplate="<b>Flagged Spike</b><br>Hour %{x:02d}:00<br>Energy: %{y:.2f} kWh<extra></extra>",
-            ),
-            row=1,
-            col=1,
+            )
         )
 
     if drop_idx:
@@ -382,10 +352,32 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
                 mode="markers",
                 marker=dict(size=12, symbol="triangle-down", color="#7c3aed", line=dict(color="#ffffff", width=1.5)),
                 hovertemplate="<b>Flagged Drop</b><br>Hour %{x:02d}:00<br>Energy: %{y:.2f} kWh<extra></extra>",
-            ),
-            row=1,
-            col=1,
+            )
         )
+
+    fig.update_xaxes(title_text="<b>Hour of Day (00:00 - 23:00)</b>", dtick=4)
+    fig.update_yaxes(title_text="<b>Energy (kWh)</b>", range=y_main_range, autorange=False)
+    fig.update_layout(
+        title=f"<b>{header_txt}</b>",
+        margin=dict(t=135, b=88, l=68, r=32),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
+            bgcolor="rgba(255,255,255,0.95)",
+            bordercolor="#cbd5e1",
+            borderwidth=1,
+            font=dict(size=11),
+        ),
+    )
+    return fig
+
+
+def _build_case_residual_figure(case_num: int) -> go.Figure:
+    _, timestamps, forecast, _, observed, spike_idx, drop_idx, _, res_range, thresh_val, _ = _get_case_arrays(case_num)
+    residuals = observed - forecast
 
     res_colors = []
     for i, r_val in enumerate(residuals):
@@ -398,6 +390,7 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
         else:
             res_colors.append("#94a3b8")
 
+    fig = go.Figure()
     fig.add_trace(
         go.Bar(
             x=timestamps,
@@ -405,32 +398,20 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             name="Residual",
             marker=dict(color=res_colors, line=dict(color="#ffffff", width=0.8)),
             hovertemplate="<b>%{x}</b><br>Residual: %{y:.2f} kWh<extra></extra>",
-        ),
-        row=1,
-        col=2,
+        )
     )
-
     fig.add_hline(
         y=thresh_val,
         line_dash="dash",
         line_color="#ef4444" if case_num == 1 else "#7c3aed",
         line_width=1.6,
-        row=1,
-        col=2,
     )
 
-    fig.update_xaxes(title_text="<b>Hour of Day (00:00 - 23:00)</b>", dtick=4, row=1, col=1)
-    fig.update_yaxes(title_text="<b>Energy (kWh)</b>", range=y_main_range, autorange=False, row=1, col=1)
-    fig.update_xaxes(title_text="<b>Forecast Horizon Timestamp (HH:MM)</b>", nticks=8, row=1, col=2)
-    fig.update_yaxes(title_text="<b>Residual (kWh)</b>", range=res_range, autorange=False, row=1, col=2)
-
-    for ann in fig.layout.annotations:
-        ann.y = 1.18
-        ann.font = dict(size=13.5, color="#0f172a", family="Segoe UI, Inter, sans-serif")
-
+    fig.update_xaxes(title_text="<b>Forecast Horizon Timestamp (HH:MM)</b>", nticks=8)
+    fig.update_yaxes(title_text="<b>Residual (kWh)</b>", range=res_range, autorange=False)
     fig.update_layout(
-        title=f"<b>Phase 9 - Task 9.7: Annotated Anomaly Detection Example #{case_num}</b>",
-        margin=dict(t=165, b=88, l=68, r=36),
+        title="<b>Residual & Threshold Breach Profile</b>",
+        margin=dict(t=135, b=88, l=68, r=32),
         legend=dict(
             orientation="h",
             yanchor="bottom",
@@ -486,12 +467,22 @@ with tab2:
 
 with tab3:
     st.subheader("Precision, Recall, and F1-Score Evaluation (Task 9.6)")
-    pr_fig = _build_pr_benchmark_figure()
-    _render_animated_plotly(pr_fig, key="task_9_6_pr_benchmark_plotly", height=530)
+    col_p1, col_p2 = st.columns(2)
+    with col_p1:
+        _render_animated_plotly(_build_overall_pr_figure(), key="task_9_6_overall_pr", height=510)
+    with col_p2:
+        _render_animated_plotly(_build_category_f1_figure(), key="task_9_6_category_f1", height=510)
 
 with tab4:
     st.subheader("Annotated Anomaly Detection Examples on Unseen 5G Base Stations (Task 9.7)")
-    case1_fig = _build_annotated_case_figure(1)
-    _render_animated_plotly(case1_fig, key="task_9_7_case1_plotly", height=540)
-    case2_fig = _build_annotated_case_figure(2)
-    _render_animated_plotly(case2_fig, key="task_9_7_case2_plotly", height=540)
+    c1_l, c1_r = st.columns(2)
+    with c1_l:
+        _render_animated_plotly(_build_case_series_figure(1), key="task_9_7_case1_series", height=520)
+    with c1_r:
+        _render_animated_plotly(_build_case_residual_figure(1), key="task_9_7_case1_res", height=520)
+
+    c2_l, c2_r = st.columns(2)
+    with c2_l:
+        _render_animated_plotly(_build_case_series_figure(2), key="task_9_7_case2_series", height=520)
+    with c2_r:
+        _render_animated_plotly(_build_case_residual_figure(2), key="task_9_7_case2_res", height=520)

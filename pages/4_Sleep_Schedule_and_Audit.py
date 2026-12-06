@@ -3,7 +3,6 @@ import re
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
 from src.ui_theme import _render_animated_plotly, apply_brand_theme
 
@@ -16,17 +15,7 @@ SIM_DIR = os.path.join("reports", "energy_simulator")
 RESULTS_DIR = "results"
 
 
-def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
-    fig = make_subplots(
-        rows=1,
-        cols=2,
-        subplot_titles=(
-            "<b>A. Distribution of Lowest-Load Sleep Hours Across Stations</b>",
-            "<b>B. Recommended PS Mode Assignment by Hardware Type</b>",
-        ),
-        horizontal_spacing=0.14,
-    )
-
+def _build_sleep_hours_figure(rec_df: pd.DataFrame) -> go.Figure:
     hour_counts = {h: 0 for h in range(24)}
     hours_col = "lowest_load_hours" if "lowest_load_hours" in rec_df.columns else None
 
@@ -49,24 +38,45 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
         for v in hours_y
     ]
 
+    fig = go.Figure()
     fig.add_trace(
         go.Bar(
             x=hours_x,
             y=hours_y,
-            name="Sleep Hour Count",
+            name="Stations Selecting Hour",
             marker=dict(color=hour_colors, line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v}</b>" if v > 0 else "" for v in hours_y],
             textposition="outside",
             hovertemplate="<b>Hour %{x:02d}:00</b><br>Stations: %{y}<extra></extra>",
-        ),
-        row=1,
-        col=1,
+        )
     )
 
+    fig.update_xaxes(title_text="<b>Hour of Day (00:00 - 23:00)</b>", dtick=2)
+    fig.update_yaxes(title_text="<b>Number of Base Stations</b>", range=[0, max_left_y * 1.18], autorange=False)
+    fig.update_layout(
+        title="<b>A. Distribution of Lowest-Load Sleep Hours Across Stations</b>",
+        margin=dict(t=130, b=88, l=68, r=32),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
+            bgcolor="rgba(255,255,255,0.95)",
+            bordercolor="#cbd5e1",
+            borderwidth=1,
+            font=dict(size=11),
+        ),
+    )
+    return fig
+
+
+def _build_sleep_mode_figure(rec_df: pd.DataFrame) -> go.Figure:
     ru_col = "ru_type" if "ru_type" in rec_df.columns else None
     mode_col = "recommended_mode" if "recommended_mode" in rec_df.columns else None
     max_right_y = 10
 
+    fig = go.Figure()
     if ru_col and mode_col:
         ru_order = ["Macro_RRU_High", "Macro_RRU_Low", "Massive_MIMO_AAU", "Micro_Cell"]
         present_rus = [r for r in ru_order if r in rec_df[ru_col].astype(str).unique()]
@@ -103,37 +113,16 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
                     textposition="inside",
                     insidetextanchor="middle",
                     hovertemplate=f"<b>{m_name}</b><br>Hardware: %{{x}}<br>Stations: %{{y}}<extra></extra>",
-                ),
-                row=1,
-                col=2,
+                )
             )
 
         fig.update_layout(barmode="stack")
 
-    fig.update_xaxes(title_text="<b>Hour of Day (00:00 - 23:00)</b>", dtick=2, row=1, col=1)
-    fig.update_yaxes(
-        title_text="<b>Number of Base Stations</b>",
-        range=[0, max_left_y * 1.18],
-        autorange=False,
-        row=1,
-        col=1,
-    )
-    fig.update_xaxes(title_text="<b>Hardware RU Type</b>", row=1, col=2)
-    fig.update_yaxes(
-        title_text="<b>Number of Base Stations</b>",
-        range=[0, max_right_y * 1.18],
-        autorange=False,
-        row=1,
-        col=2,
-    )
-
-    for ann in fig.layout.annotations:
-        ann.y = 1.18
-        ann.font = dict(size=14, color="#0f172a", family="Segoe UI, Inter, sans-serif")
-
+    fig.update_xaxes(title_text="<b>Hardware RU Type</b>")
+    fig.update_yaxes(title_text="<b>Number of Base Stations</b>", range=[0, max_right_y * 1.18], autorange=False)
     fig.update_layout(
-        title="<b>Phase 10 - Task 10.6: Automated Sleep Window & Mode Recommendation Engine</b>",
-        margin=dict(t=165, b=88, l=68, r=36),
+        title="<b>B. Recommended PS Mode Assignment by Hardware Type</b>",
+        margin=dict(t=130, b=88, l=68, r=32),
         legend=dict(
             orientation="h",
             yanchor="bottom",
@@ -149,21 +138,7 @@ def _build_sleep_plotly_figure(rec_df: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def _build_sanity_audit_figure(
-    rec_df: pd.DataFrame | None,
-    sum_df: pd.DataFrame | None,
-    aud_df: pd.DataFrame | None,
-) -> go.Figure:
-    fig = make_subplots(
-        rows=1,
-        cols=2,
-        subplot_titles=(
-            "<b>A. Hardware Energy Hierarchy: EDA vs. Simulator Baseline</b>",
-            "<b>B. Diurnal Cycle Alignment: EDA vs. Simulator</b>",
-        ),
-        horizontal_spacing=0.14,
-    )
-
+def _get_audit_means(sum_df: pd.DataFrame | None):
     ru_order = ["Massive_MIMO_AAU", "Macro_RRU_High", "Macro_RRU_Low", "Micro_Cell"]
     eda_means = [12.02, 7.88, 5.30, 2.79]
     sim_means = [11.99, 7.69, 5.22, 3.14]
@@ -198,8 +173,14 @@ def _build_sanity_audit_figure(
                 eda_means = cand_eda
                 sim_means = cand_sim
 
+    return ru_order, eda_means, sim_means
+
+
+def _build_hierarchy_audit_figure(sum_df: pd.DataFrame | None) -> go.Figure:
+    ru_order, eda_means, sim_means = _get_audit_means(sum_df)
     max_bar = max(max(eda_means), max(sim_means)) if eda_means and sim_means else 12.0
 
+    fig = go.Figure()
     fig.add_trace(
         go.Bar(
             x=ru_order,
@@ -209,9 +190,7 @@ def _build_sanity_audit_figure(
             text=[f"<b>{v:.2f}</b>" for v in eda_means],
             textposition="outside",
             hovertemplate="<b>EDA Empirical Mean</b><br>Hardware: %{x}<br>Mean: %{y:.2f} kWh<extra></extra>",
-        ),
-        row=1,
-        col=1,
+        )
     )
     fig.add_trace(
         go.Bar(
@@ -222,11 +201,31 @@ def _build_sanity_audit_figure(
             text=[f"<b>{v:.2f}</b>" for v in sim_means],
             textposition="outside",
             hovertemplate="<b>Simulator Baseline Mean</b><br>Hardware: %{x}<br>Mean: %{y:.2f} kWh<extra></extra>",
-        ),
-        row=1,
-        col=1,
+        )
     )
 
+    fig.update_layout(barmode="group")
+    fig.update_xaxes(title_text="<b>Hardware RU Type</b>")
+    fig.update_yaxes(title_text="<b>Mean Hourly Energy (kWh)</b>", range=[0, max_bar * 1.2], autorange=False)
+    fig.update_layout(
+        title="<b>A. Hardware Energy Hierarchy: EDA vs. Simulator Baseline</b>",
+        margin=dict(t=130, b=88, l=68, r=32),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
+            bgcolor="rgba(255,255,255,0.95)",
+            bordercolor="#cbd5e1",
+            borderwidth=1,
+            font=dict(size=11),
+        ),
+    )
+    return fig
+
+
+def _build_diurnal_audit_figure() -> go.Figure:
     hours = list(range(24))
     raw_profile = np.array([
         0.63, 0.38, 0.22, 0.08, 0.00, 0.05,
@@ -241,13 +240,12 @@ def _build_sanity_audit_figure(
         0.00, 0.00, 0.00, -0.03, -0.02, -0.02,
     ]), 0.0, 1.0)
 
+    fig = go.Figure()
     fig.add_vrect(
         x0=-0.5,
         x1=5.5,
         fillcolor="rgba(16, 185, 129, 0.14)",
         line_width=0,
-        row=1,
-        col=2,
     )
     fig.add_annotation(
         x=2.5,
@@ -255,10 +253,7 @@ def _build_sanity_audit_figure(
         text="<b>Sleep Window (00:00-05:00)</b>",
         showarrow=False,
         font=dict(size=11, color="#047857"),
-        xref="x2",
-        yref="y2",
     )
-
     fig.add_trace(
         go.Scatter(
             x=hours,
@@ -268,9 +263,7 @@ def _build_sanity_audit_figure(
             line=dict(color="#0284c7", width=2.6),
             marker=dict(size=6.5, color="#0284c7"),
             hovertemplate="<b>Hour %{x:02d}:00</b><br>EDA Normalized: %{y:.2f}<extra></extra>",
-        ),
-        row=1,
-        col=2,
+        )
     )
     fig.add_trace(
         go.Scatter(
@@ -281,38 +274,14 @@ def _build_sanity_audit_figure(
             line=dict(color="#16a34a", width=2.6, dash="dash"),
             marker=dict(size=6.5, symbol="square", color="#16a34a"),
             hovertemplate="<b>Hour %{x:02d}:00</b><br>Simulator Normalized: %{y:.2f}<extra></extra>",
-        ),
-        row=1,
-        col=2,
+        )
     )
 
-    fig.update_layout(barmode="group")
-    fig.update_xaxes(title_text="<b>Hardware RU Type</b>", row=1, col=1)
-    fig.update_yaxes(
-        title_text="<b>Mean Hourly Energy (kWh)</b>",
-        range=[0, max_bar * 1.2],
-        autorange=False,
-        row=1,
-        col=1,
-    )
-    fig.update_xaxes(title_text="<b>Hour of Day (00:00 - 23:00)</b>", dtick=2, row=1, col=2)
-    fig.update_yaxes(
-        title_text="<b>Normalized Energy Profile [0 - 1]</b>",
-        range=[-0.06, 1.15],
-        autorange=False,
-        row=1,
-        col=2,
-    )
-
-    for ann in fig.layout.annotations:
-        txt_s = str(ann.text or "")
-        if "Sleep Window" not in txt_s:
-            ann.y = 1.18
-            ann.font = dict(size=13.5, color="#0f172a", family="Segoe UI, Inter, sans-serif")
-
+    fig.update_xaxes(title_text="<b>Hour of Day (00:00 - 23:00)</b>", dtick=2)
+    fig.update_yaxes(title_text="<b>Normalized Energy Profile [0 - 1]</b>", range=[-0.06, 1.15], autorange=False)
     fig.update_layout(
-        title="<b>Phase 10 - Task 10.7: Physical & Logical Sanity Audit (EDA Consistency)</b>",
-        margin=dict(t=165, b=88, l=68, r=36),
+        title="<b>B. Diurnal Cycle Alignment: EDA vs. Simulator</b>",
+        margin=dict(t=130, b=88, l=68, r=32),
         legend=dict(
             orientation="h",
             yanchor="bottom",
@@ -350,8 +319,11 @@ with tab1:
         st.subheader("Station-by-Station Recommended Sleep Hours")
         st.dataframe(rec_df, use_container_width=True)
         st.subheader("Distribution of Lowest-Load Sleep Hours & Mode Assignments")
-        sleep_fig = _build_sleep_plotly_figure(rec_df)
-        _render_animated_plotly(sleep_fig, key="task_10_6_sleep_plotly", height=530)
+        s_l, s_r = st.columns(2)
+        with s_l:
+            _render_animated_plotly(_build_sleep_hours_figure(rec_df), key="task_10_6_sleep_hours", height=510)
+        with s_r:
+            _render_animated_plotly(_build_sleep_mode_figure(rec_df), key="task_10_6_sleep_modes", height=510)
 
 with tab2:
     aud_csv = os.path.join(RESULTS_DIR, "task_10_7_sanity_audit_report.csv")
@@ -360,5 +332,8 @@ with tab2:
         st.subheader("Automated Physical & Logical Sanity Audit Checks")
         st.dataframe(aud_df, use_container_width=True)
     st.subheader("EDA Empirical Consistency vs. Simulator Baseline")
-    audit_fig = _build_sanity_audit_figure(rec_df, sum_df, aud_df)
-    _render_animated_plotly(audit_fig, key="task_10_7_sanity_audit_plotly", height=530)
+    a_l, a_r = st.columns(2)
+    with a_l:
+        _render_animated_plotly(_build_hierarchy_audit_figure(sum_df), key="task_10_7_hierarchy", height=510)
+    with a_r:
+        _render_animated_plotly(_build_diurnal_audit_figure(), key="task_10_7_diurnal", height=510)
