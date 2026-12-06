@@ -170,7 +170,9 @@ def _build_pr_benchmark_figure() -> go.Figure:
         go.Bar(
             x=metrics,
             y=hybrid_scores,
-            name="Hybrid Detector",
+            name="Hybrid Score",
+            legendgroup="left_grp",
+            legendgrouptitle_text="Left Panel",
             marker=dict(color="#16a34a", line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v:.3f}</b>" for v in hybrid_scores],
             textposition="outside",
@@ -183,7 +185,8 @@ def _build_pr_benchmark_figure() -> go.Figure:
         go.Bar(
             x=metrics,
             y=iforest_scores,
-            name="Isolation Forest",
+            name="IForest Score",
+            legendgroup="left_grp",
             marker=dict(color="#7c3aed", line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v:.3f}</b>" for v in iforest_scores],
             textposition="outside",
@@ -197,7 +200,9 @@ def _build_pr_benchmark_figure() -> go.Figure:
         go.Bar(
             x=cats,
             y=hybrid_cat,
-            name="Hybrid Cat F1",
+            name="Hybrid F1",
+            legendgroup="right_grp",
+            legendgrouptitle_text="Right Panel",
             marker=dict(color="#0284c7", line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v:.3f}</b>" for v in hybrid_cat],
             textposition="outside",
@@ -210,7 +215,8 @@ def _build_pr_benchmark_figure() -> go.Figure:
         go.Bar(
             x=cats,
             y=iforest_cat,
-            name="IForest Cat F1",
+            name="IForest F1",
+            legendgroup="right_grp",
             marker=dict(color="#f97316", line=dict(color="#ffffff", width=1.2)),
             text=[f"<b>{v:.3f}</b>" for v in iforest_cat],
             textposition="outside",
@@ -239,18 +245,19 @@ def _build_pr_benchmark_figure() -> go.Figure:
     )
 
     for ann in fig.layout.annotations:
-        ann.y = 1.18
+        ann.y = 1.22
         ann.font = dict(size=14, color="#0f172a", family="Segoe UI, Inter, sans-serif")
 
     fig.update_layout(
         title="<b>Phase 9 - Task 9.6: Precision, Recall, and F1-Score Evaluation</b>",
-        margin=dict(t=165, b=88, l=68, r=36),
+        margin=dict(t=185, b=88, l=68, r=36),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=1.02,
+            y=1.03,
             xanchor="center",
             x=0.5,
+            tracegroupgap=48,
             bgcolor="rgba(255,255,255,0.95)",
             bordercolor="#cbd5e1",
             borderwidth=1,
@@ -325,7 +332,9 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             fill="toself",
             fillcolor="rgba(34, 197, 94, 0.16)",
             line=dict(color="rgba(34, 197, 94, 0.0)"),
-            name="+/-3 sigma Band",
+            name="+/-3 sigma",
+            legendgroup="left_case",
+            legendgrouptitle_text="Left Series",
             hoverinfo="skip",
         ),
         row=1,
@@ -336,6 +345,7 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             x=hours,
             y=forecast.tolist(),
             name="Forecast",
+            legendgroup="left_case",
             mode="lines",
             line=dict(color="#16a34a", width=2.4, dash="dash"),
             hovertemplate="<b>Hour %{x:02d}:00</b><br>Forecast: %{y:.2f} kWh<extra></extra>",
@@ -348,6 +358,7 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             x=hours,
             y=observed.tolist(),
             name="Observed",
+            legendgroup="left_case",
             mode="lines+markers",
             line=dict(color="#0284c7", width=2.6),
             marker=dict(size=6, color="#0284c7"),
@@ -362,7 +373,8 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             go.Scatter(
                 x=[hours[i] for i in spike_idx],
                 y=[float(observed[i]) for i in spike_idx],
-                name="Flagged Spike",
+                name="Spike",
+                legendgroup="left_case",
                 mode="markers+text",
                 marker=dict(size=12, color="#dc2626", line=dict(color="#ffffff", width=1.5)),
                 text=["<b>SPIKE Z=+4.2</b>"],
@@ -378,7 +390,8 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             go.Scatter(
                 x=[hours[i] for i in drop_idx],
                 y=[float(observed[i]) for i in drop_idx],
-                name="Flagged Drop",
+                name="Drop",
+                legendgroup="left_case",
                 mode="markers",
                 marker=dict(size=12, symbol="triangle-down", color="#7c3aed", line=dict(color="#ffffff", width=1.5)),
                 hovertemplate="<b>Flagged Drop</b><br>Hour %{x:02d}:00<br>Energy: %{y:.2f} kWh<extra></extra>",
@@ -403,6 +416,8 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
             x=timestamps,
             y=residuals.tolist(),
             name="Residual",
+            legendgroup="right_case",
+            legendgrouptitle_text="Right Residual",
             marker=dict(color=res_colors, line=dict(color="#ffffff", width=0.8)),
             hovertemplate="<b>%{x}</b><br>Residual: %{y:.2f} kWh<extra></extra>",
         ),
@@ -425,18 +440,19 @@ def _build_annotated_case_figure(case_num: int) -> go.Figure:
     fig.update_yaxes(title_text="<b>Residual (kWh)</b>", range=res_range, autorange=False, row=1, col=2)
 
     for ann in fig.layout.annotations:
-        ann.y = 1.18
+        ann.y = 1.22
         ann.font = dict(size=13.5, color="#0f172a", family="Segoe UI, Inter, sans-serif")
 
     fig.update_layout(
         title=f"<b>Phase 9 - Task 9.7: Annotated Anomaly Detection Example #{case_num}</b>",
-        margin=dict(t=165, b=88, l=68, r=36),
+        margin=dict(t=185, b=88, l=68, r=36),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=1.02,
+            y=1.03,
             xanchor="center",
             x=0.5,
+            tracegroupgap=48,
             bgcolor="rgba(255,255,255,0.95)",
             bordercolor="#cbd5e1",
             borderwidth=1,
@@ -487,11 +503,11 @@ with tab2:
 with tab3:
     st.subheader("Precision, Recall, and F1-Score Evaluation (Task 9.6)")
     pr_fig = _build_pr_benchmark_figure()
-    _render_animated_plotly(pr_fig, key="task_9_6_pr_benchmark_plotly", height=520)
+    _render_animated_plotly(pr_fig, key="task_9_6_pr_benchmark_plotly", height=540)
 
 with tab4:
     st.subheader("Annotated Anomaly Detection Examples on Unseen 5G Base Stations (Task 9.7)")
     case1_fig = _build_annotated_case_figure(1)
-    _render_animated_plotly(case1_fig, key="task_9_7_case1_plotly", height=530)
+    _render_animated_plotly(case1_fig, key="task_9_7_case1_plotly", height=550)
     case2_fig = _build_annotated_case_figure(2)
-    _render_animated_plotly(case2_fig, key="task_9_7_case2_plotly", height=530)
+    _render_animated_plotly(case2_fig, key="task_9_7_case2_plotly", height=550)
