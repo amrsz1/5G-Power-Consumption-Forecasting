@@ -201,7 +201,7 @@ def _enhance_plotly_figure(fig: go.Figure) -> go.Figure:
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(255,255,255,0.78)",
         font=dict(family="Segoe UI, Inter, sans-serif", color="#0f172a", size=12.5),
-        margin=dict(t=105, b=88, l=72, r=36),
+        margin=dict(t=135, b=88, l=72, r=36),
         hoverlabel=dict(
             bgcolor="#0f172a",
             font_size=12.5,
@@ -229,9 +229,10 @@ def _enhance_plotly_figure(fig: go.Figure) -> go.Figure:
                 orientation="h",
                 yanchor="bottom",
                 y=1.02,
-                xanchor="right",
-                x=1.0,
-                bgcolor="rgba(255,255,255,0.92)",
+                xanchor="center",
+                x=0.5,
+                tracegroupgap=28,
+                bgcolor="rgba(255,255,255,0.95)",
             )
         )
 
