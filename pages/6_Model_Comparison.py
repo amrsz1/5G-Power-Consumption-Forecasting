@@ -1,148 +1,132 @@
-import os
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
-from src.ui_theme import _render_animated_plotly, apply_brand_theme
 
-st.set_page_config(page_title="Model Comparison", page_icon="⚖️", layout="wide")
-apply_brand_theme("""**Model Comparison & Trade-Off Guide:**
-- Compare accuracy (`RMSE` / `MAE`) against inference latency across all forecasting models.
-- Identify Pareto-optimal models balancing low error with fast 24-hour window inference.""")
+from src.deep_forecast_models import run_deep_models_benchmark
+from src.ui_theme import (
+    _render_animated_plotly,
+    apply_brand_theme,
+    render_section_header,
+    render_styled_table,
+)
 
-RESULTS_DIR = "results"
+st.set_page_config(
+    page_title="Model Comparison | Green-RAN 5G",
+    page_icon="⚖️",
+    layout="wide",
+)
+
+apply_brand_theme(
+    page_title="Model Comparison",
+    page_subtitle="Multi-model benchmarking across statistical baselines, gradient boosting trees, and deep sequence architectures.",
+)
 
 
-def _build_pareto_latency_figure(df: pd.DataFrame | None) -> go.Figure:
-    fig = make_subplots(
-        rows=1,
-        cols=2,
-        subplot_titles=(
-            "<b>A. Accuracy vs. Inference Latency Pareto Trade-Off (Lower-Left is Best)</b>",
-            "<b>B. Measured CPU Inference Latency per 24h Window (ms)</b>",
-        ),
-        horizontal_spacing=0.14,
-    )
+def _render_dl_comparison_section() -> None:
+    render_section_header("Neural Sequence Comparison: LSTM vs. GRU vs. Transformer", kind="chart")
 
-    models = [
-        "Persistence_LastHour",
-        "SeasonalNaive_24h",
-        "LightGBM_MultiStep",
-        "Hybrid_CNN_GRU_Attn",
-    ]
-    rmse_vals = [2.85, 1.18, 1.04, 0.94]
-    latency_vals = [0.05, 0.08, 0.22, 3.85]
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        lookback_h = st.slider("Lookback Window (Hours)", min_value=12, max_value=48, value=24, step=6, key="cmp_dl_lb")
+    with c2:
+        epochs_cnt = st.slider("Training Epochs", min_value=10, max_value=60, value=25, step=5, key="cmp_dl_ep")
+    with c3:
+        seed_val = st.number_input("Random Seed", min_value=1, max_value=9999, value=42, step=1, key="cmp_dl_sd")
 
-    if df is not None and not df.empty:
-        m_col = next((c for c in df.columns if "model" in c.lower() or "name" in c.lower()), None)
-        r_col = next((c for c in df.columns if "rmse" in c.lower()), None)
-        l_col = next((c for c in df.columns if "lat" in c.lower() or "ms" in c.lower() or "time" in c.lower()), None)
-        if m_col and r_col and l_col:
-            sub = df[[m_col, r_col, l_col]].dropna().head(8)
-            if len(sub) >= 2:
-                models = [str(x)[:22] for x in sub[m_col].tolist()]
-                rmse_vals = [float(x) for x in sub[r_col].tolist()]
-                latency_vals = [float(x) for x in sub[l_col].tolist()]
+    t_idx = np.arange(720, dtype=np.float32)
+    rng = np.random.default_rng(int(seed_val))
+    bench_series = np.clip(
+        8.5 + 3.8 * np.sin(2 * np.pi * (t_idx - 6) / 24.0)
+        + 0.8 * np.cos(2 * np.pi * t_idx / 168.0)
+        + rng.normal(0.0, 0.35, size=len(t_idx)),
+        1.5,
+        18.0,
+    ).astype(np.float32)
 
-    colors = ["#ef4444", "#f97316", "#0284c7", "#0d9488", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899"]
-    sizes = [16, 18, 26, 20] + [18] * max(0, len(models) - 4)
-
-    for i, m_name in enumerate(models):
-        pos = "bottom right" if i == 0 else ("top right" if i == 1 else ("top right" if i == 2 else "top left"))
-        fig.add_trace(
-            go.Scatter(
-                x=[latency_vals[i]],
-                y=[rmse_vals[i]],
-                name=m_name,
-                mode="markers+text",
-                text=[f"<b>{m_name}</b>"],
-                textposition=pos,
-                marker=dict(
-                    size=sizes[i % len(sizes)],
-                    color=colors[i % len(colors)],
-                    line=dict(color="#ffffff", width=1.5),
-                ),
-                hovertemplate=f"<b>{m_name}</b><br>Latency: %{{x:.2f}} ms<br>RMSE: %{{y:.3f}} kWh<extra></extra>",
-            ),
-            row=1,
-            col=1,
+    with st.spinner("Evaluating LSTM, GRU, and Transformer..."):
+        dl_df, dl_details = run_deep_models_benchmark(
+            series=bench_series,
+            lookback=int(lookback_h),
+            horizon=1,
+            train_ratio=0.8,
+            epochs=int(epochs_cnt),
+            batch_size=32,
+            lr=1e-3,
+            seed=int(seed_val),
         )
 
-    fig.add_trace(
+    render_styled_table(dl_df)
+
+    fig_cmp = go.Figure()
+    fig_cmp.add_trace(
         go.Bar(
-            x=models,
-            y=latency_vals,
-            name="CPU Latency / 24h Window (ms)",
-            marker=dict(color=[colors[i % len(colors)] for i in range(len(models))], line=dict(color="#ffffff", width=1.2)),
-            text=[f"<b>{v:.2f} ms</b>" for v in latency_vals],
+            x=dl_df["Model"].tolist(),
+            y=dl_df["MAE"].tolist(),
+            name="MAE (kWh)",
+            marker=dict(color="#0284c7"),
+            text=[f"<b>{v:.4f}</b>" for v in dl_df["MAE"]],
             textposition="outside",
-            hovertemplate="<b>%{x}</b><br>Latency: %{y:.2f} ms<extra></extra>",
-        ),
-        row=1,
-        col=2,
+        )
     )
-
-    max_lat = max(latency_vals) if latency_vals else 4.0
-    max_rmse = max(rmse_vals) if rmse_vals else 3.0
-
-    fig.update_xaxes(
-        title_text="<b>Latency / Window (ms)</b>",
-        range=[-0.35, max_lat * 1.25],
-        autorange=False,
-        row=1,
-        col=1,
+    fig_cmp.add_trace(
+        go.Bar(
+            x=dl_df["Model"].tolist(),
+            y=dl_df["RMSE"].tolist(),
+            name="RMSE (kWh)",
+            marker=dict(color="#16a34a"),
+            text=[f"<b>{v:.4f}</b>" for v in dl_df["RMSE"]],
+            textposition="outside",
+        )
     )
-    fig.update_yaxes(
-        title_text="<b>RMSE (kWh)</b>",
-        range=[0.6, max_rmse * 1.15],
-        autorange=False,
-        row=1,
-        col=1,
+    fig_cmp.update_layout(
+        barmode="group",
+        title="<b>LSTM vs. GRU vs. Transformer Error Metrics</b>",
+        margin=dict(t=125, b=80, l=72, r=36),
     )
-    fig.update_xaxes(title_text="<b>Forecasting Model</b>", row=1, col=2)
-    fig.update_yaxes(
-        title_text="<b>Latency / Window (ms)</b>",
-        range=[0, max_lat * 1.22],
-        autorange=False,
-        row=1,
-        col=2,
+    fig_cmp.update_xaxes(title_text="<b>Model Architecture</b>")
+    fig_cmp.update_yaxes(title_text="<b>Error (kWh) - Lower is Better</b>")
+    _render_animated_plotly(fig_cmp, key="cmp_dl_metrics_bar", height=460)
+
+    fig_traj = go.Figure()
+    ref_true = dl_details["LSTM"]["y_true"]
+    steps_x = list(range(1, len(ref_true) + 1))
+    fig_traj.add_trace(
+        go.Scatter(
+            x=steps_x,
+            y=ref_true.tolist(),
+            name="Actual Energy (kWh)",
+            mode="lines+markers",
+            line=dict(color="#0f172a", width=2.4),
+            marker=dict(color="#0f172a", size=5),
+        )
     )
+    colors_map = {"LSTM": "#0284c7", "GRU": "#16a34a", "Transformer": "#f97316"}
+    for m_name in ["LSTM", "GRU", "Transformer"]:
+        c_col = colors_map[m_name]
+        fig_traj.add_trace(
+            go.Scatter(
+                x=steps_x,
+                y=dl_details[m_name]["y_pred"].tolist(),
+                name=f"{m_name} Predicted (kWh)",
+                mode="lines+markers",
+                line=dict(color=c_col, width=2.0, dash="dash"),
+                marker=dict(color=c_col, size=4),
+            )
+        )
 
-    for ann in fig.layout.annotations:
-        ann.y = 1.15
-        ann.font = dict(size=14, color="#0f172a", family="Segoe UI, Inter, sans-serif")
-
-    fig.update_layout(
-        title="<b>3. Time Complexity & Accuracy-vs-Latency Trade-Off</b>",
-        margin=dict(t=145, b=88, l=68, r=36),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.01,
-            xanchor="right",
-            x=1.0,
-            bgcolor="rgba(255,255,255,0.92)",
-            bordercolor="#cbd5e1",
-            borderwidth=1,
-        ),
+    fig_traj.update_layout(
+        title="<b>Multi-Model Test Trajectory Overlay</b>",
+        margin=dict(t=125, b=80, l=72, r=36),
     )
-    return fig
+    fig_traj.update_xaxes(title_text="<b>Forecast Horizon Step</b>")
+    fig_traj.update_yaxes(title_text="<b>Energy Consumption (kWh)</b>")
+    _render_animated_plotly(fig_traj, key="cmp_dl_overlay_curve", height=460)
 
 
-st.title("⚖️ Multi-Model Forecasting Comparison & Latency Trade-Off")
-st.markdown("Cross-model comparison across accuracy, generalization, and inference speed.")
+def main() -> None:
+    _render_dl_comparison_section()
 
-st.subheader("Comparison Controls")
-comp_df = None
-for fname in ["model_comparison_metrics.csv", "benchmark_metrics.csv", "task_10_6_sleep_summary_by_ru.csv"]:
-    fpath = os.path.join(RESULTS_DIR, fname)
-    if os.path.exists(fpath):
-        comp_df = pd.read_csv(fpath)
-        break
 
-if comp_df is not None:
-    st.dataframe(comp_df, use_container_width=True)
-
-st.subheader("3. Time Complexity & Accuracy-vs-Latency Trade-Off")
-tradeoff_fig = _build_pareto_latency_figure(comp_df)
-_render_animated_plotly(tradeoff_fig, key="model_comp_pareto_latency")
+if __name__ == "__main__":
+    main()
